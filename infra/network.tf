@@ -1,5 +1,21 @@
 # Summary: Multi-AZ VPC, subnet routing, NAT egress, and AWS gateway endpoints.
 
+# AWS Console steps
+# 1. In VPC > Your VPCs, create a VPC only with var.vpc_cidr. Enable both DNS
+#    resolution and DNS hostnames. Create and attach an internet gateway.
+# 2. In Subnets, create one public and one private subnet in each selected
+#    zone. For zero-based zone index i, use cidrsubnet(var.vpc_cidr, 8, i)
+#    for public and cidrsubnet(var.vpc_cidr, 8, i + 10) for private.
+#    Keep automatic public IPv4 assignment disabled on both subnet types.
+# 3. Allocate a VPC Elastic IP for each public NAT gateway. Place one NAT
+#    gateway in the first public subnet if single_nat_gateway is true,
+#    otherwise place one in each public subnet. Wait for Available.
+# 4. In Route Tables, associate all public subnets to the shared public table
+#    and send 0.0.0.0/0 to the internet gateway. Associate each private subnet
+#    to its own table and route 0.0.0.0/0 to the shared NAT or its zonal NAT.
+# 5. In Endpoints, create S3 and DynamoDB gateway endpoints for var.region
+#    and associate both with every private route table. Apply the tags below.
+
 # Discover available zones in the selected region.
 data "aws_availability_zones" "available" {
   state = "available"

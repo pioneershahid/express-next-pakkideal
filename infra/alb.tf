@@ -1,5 +1,23 @@
 # Summary: Public HTTP and HTTPS entry point, target health checks, and frontend/backend routing.
 
+# AWS Console steps
+# 1. In EC2 > Security Groups, create the ALB group in the stack VPC.
+#    Allow inbound TCP 80 and 443 from 0.0.0.0/0 and all outbound IPv4 traffic.
+# 2. In EC2 > Target Groups, create the frontend and backend groups with IP
+#    targets, HTTP, the respective service ports, and the stack VPC. ECS
+#    registers the targets. Set deregistration delay to 30 seconds.
+# 3. For each group, use its configured health path, success code 200,
+#    a 30-second interval, and healthy/unhealthy thresholds of 2 and 3.
+# 4. In EC2 > Load Balancers, create an internet-facing IPv4 Application Load
+#    Balancer in all public subnets. Attach the ALB group. In Attributes,
+#    enable Drop invalid header fields and enable deletion protection for prod.
+# 5. Redirect HTTP port 80 to HTTPS port 443 with HTTP 301, preserving the host,
+#    path and query. On HTTPS port 443, select the validated ACM certificate
+#    and the configured TLS policy. Forward by default to the frontend group.
+# 6. On the HTTPS listener, add priority 5 for host var.api_domain and
+#    priority 10 for paths /health, /tasks and /tasks/*. Forward both to
+#    the backend group. The path rule applies to every hostname.
+
 ## Public ALB: internet se sirf yehi resource reachable hai ##
 
 # Allow internet traffic to reach the ALB listeners.
@@ -125,8 +143,34 @@ resource "aws_lb_listener" "https" {
     target_group_arn = aws_lb_target_group.frontend.arn
   }
 }
+# Two rules on the same HTTPS listener send traffic to the Express backend
+# target group. Anything that matches neither rule falls through to the
+# listener's default action, which forwards to the frontend (defined on
+# aws_lb_listener.https, not here).
+#
+#   api_host - Host header equals var.api_domain       -> backend (all paths)
+#   backend  - path is /health, /tasks or /tasks/*     -> backend (any host)
+#
+# Why both rules exist:
+#   - api_host: the API has its own subdomain, so every path on that host
+#     belongs to Express without enumerating routes.
+#   - backend: raw API paths requested on a non-API hostname (e.g. the main
+#     site host) still reach Express instead of the frontend.
+#
+# Rule order:
+#   Both rules forward to the same target group, so their relative priority
+#   does not change behaviour. They only need to be evaluated before the
+#   default action, which ALB always does last. Priorities must be unique per
+#   listener; 5 and 10 leave room to add rules in between.
+#
+# Path pattern notes:
+#   - "/tasks/*" matches "/tasks/" and anything below it (e.g. /tasks/123),
+#     but not "/tasks" itself, so both are listed.
+#   - The backend rule has no host condition. /health and /tasks* on ANY
+#     hostname go to Express, so the frontend cannot serve its own page at
+#     those paths. If it ever needs one, add a host_header condition here.
+# =============================================================================
 
-# Requests to the API hostname go to Express regardless of path.
 # Route the API hostname to Express before evaluating the path rule.
 resource "aws_lb_listener_rule" "api_host" {
   listener_arn = aws_lb_listener.https.arn

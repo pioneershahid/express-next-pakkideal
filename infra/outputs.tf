@@ -1,5 +1,13 @@
 # Summary: Deployment URLs and resource identifiers for publishing, verification, and local configuration.
 
+# AWS Console reference
+# Look up public hostnames and zone details in Route 53, the ALB hostname in
+# EC2 > Load Balancers, NAT public IPs in VPC > Elastic IPs, repository URIs
+# in ECR, and cluster/service names in ECS. The table name is in DynamoDB.
+# The Cognito pool ID is under the pool overview and the client ID is under
+# Applications > App clients. For the Terraform-managed stack, these values
+# are available through terraform output.
+
 # Print the public Next.js URL.
 output "frontend_url" {
   description = "Public HTTPS URL for the Next.js app"

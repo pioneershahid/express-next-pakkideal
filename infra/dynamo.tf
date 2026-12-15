@@ -1,5 +1,11 @@
 # Summary: Historical example for DynamoDB-based Terraform locking. The active S3 backend uses a lockfile, and database.tf defines the application table.
 
+# AWS Console reference
+# The active S3 backend uses a lockfile. Leave the historical example below
+# disabled. For a legacy backend that explicitly uses DynamoDB locking,
+# DynamoDB > Tables > Create table takes a String partition key named
+# LockID and no sort key. The application table is documented in database.tf.
+
 # Terraform state lock table is created outside this project (shared by all stacks).
 #
 # resource "aws_dynamodb_table" "terraform-lock" {

@@ -1,5 +1,21 @@
 # Summary: DynamoDB task storage keyed by Cognito user ID and task ID.
 
+# AWS Console steps
+# 1. In DynamoDB > Tables > Create table, enter <project>-<environment>-tasks.
+#    Set the partition key to userId (String) and sort key to taskId (String).
+# 2. Choose Customize settings, DynamoDB Standard table class and on-demand
+#    capacity. Leave secondary indexes and resource-based policy unset.
+# 3. For encryption at rest, choose the AWS managed key (aws/dynamodb).
+#    Enable deletion protection for prod only. Add the Name and Environment
+#    tags and the provider defaults in main.tf.
+# 4. Create the table and wait for Active. Under Backups, enable point-in-time
+#    recovery with a 35-day window for prod only. Under Exports and streams,
+#    leave DynamoDB Streams disabled.
+# 5. Use the backend task role in iam.tf to grant table access. To adopt a
+#    console-created table, initialize the intended backend, run
+#    terraform import aws_dynamodb_table.tasks TABLE_NAME
+#    with the actual name, and run terraform plan to review drift.
+
 ## Tasks data model ##
 # Partition key: userId (Cognito sub)
 # Sort key:      taskId (UUID)

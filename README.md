@@ -28,6 +28,18 @@ Terraform se Cognito IDs lene ke liye active environment ki state se `terraform 
 
 Debugging ke liye [sign-in handler](frontend/app/api/auth/signin/route.ts), [Next.js proxy](frontend/lib/backend.ts), [Express auth middleware](backend/src/middleware/auth.ts) aur [task routes](backend/src/routes/taskRoutes.ts) se shuru karein.
 
+### Floci ka example login
+
+Local Floci demo user ka email `test@example.com` aur sample password `Passw0rd!123` hai.
+
+Agar demo user maujood hai aur password reset karna ho, Bash mein `ENDPOINT` ko Floci URL aur `POOL` ko local Cognito user pool ID par set karke yeh command chalayein.
+
+```bash
+aws --endpoint-url "$ENDPOINT" --region us-east-1 cognito-idp admin-set-user-password \
+  --user-pool-id "$POOL" --username test@example.com \
+  --password 'Passw0rd!123' --permanent
+```
+
 <a id="tests"></a>
 
 ## Tests

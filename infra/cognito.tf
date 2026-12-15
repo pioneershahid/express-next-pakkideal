@@ -1,5 +1,29 @@
 # Summary: Cognito user directory and app client for email sign-in.
 
+# AWS Console steps
+# 1. In Amazon Cognito > User pools, choose Create user pool. Select Single-page
+#    application for a public client. Name the client <project>-<environment>-web-client
+#    and select Email as the sign-in identifier. Keep additional required
+#    attributes unset to match the Terraform schema.
+# 2. Set the pool name to <project>-<environment>-users where the console
+#    exposes it. Review wizard defaults before creation, especially the
+#    required attributes, sign-in identifier and managed login settings.
+#    This stack uses direct authentication flows. If the wizard requires
+#    settings beyond the configuration, use Terraform for an exact match.
+# 3. Under Authentication, edit the password policy. Set minimum length to 8
+#    and require lowercase, uppercase and numbers. Clear the symbol requirement.
+# 4. Under Sign-up, enable automatic email verification. Under Authentication
+#    > Sign-in, enable self-service account recovery by verified email only.
+# 5. Add the Name and Environment tags and the provider defaults in main.tf.
+# 6. Under Applications > App clients, select the public client. Enable
+#    password, SRP and refresh-token authentication flows using the list below.
+#    Clear other explicit flows if the wizard enabled them.
+# 7. For console-created resources, initialize the intended backend before
+#    importing. Replace the placeholders in these commands with actual IDs:
+#    terraform import aws_cognito_user_pool.main POOL_ID
+#    terraform import aws_cognito_user_pool_client.web POOL_ID/CLIENT_ID
+#    Run terraform plan to review drift before applying.
+
 ## Cognito User Pool for user authentication & email verification ##
 
 # Create the user directory with email sign-in and verification.

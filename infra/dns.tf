@@ -1,5 +1,18 @@
 # Summary: Existing public Route 53 zone, ACM certificate validation, and ALB aliases.
 
+# AWS Console steps
+# 1. In Route 53 > Hosted zones, open the existing public zone matching
+#    var.hosted_zone_name. Keep its registrar delegation in place.
+# 2. In Certificate Manager in the ALB region, request a public certificate
+#    for var.app_domain and add var.api_domain as an additional name.
+#    Choose DNS validation and add the certificate Name tag.
+# 3. In the hosted zone, publish the ACM-provided CNAME name and value for
+#    each domain with TTL 60. Wait for Issued before configuring HTTPS.
+# 4. After the ALB exists, create an A alias for each hostname in the same
+#    hosted zone. Select Alias to Application and Classic Load Balancer,
+#    the ALB region and the stack ALB. Enable Evaluate target health.
+# The removed block only transfers legacy zone tracking out of Terraform state.
+
 # Use the existing public zone so applying this stack does not create a duplicate
 # zone or replace the domain's registrar delegation.
 # Look up the existing public hosted zone by domain name.

@@ -1,5 +1,17 @@
 # Summary: Next.js Fargate service, frontend network access, and runtime configuration.
 
+# AWS Console steps
+# 1. In EC2 > Security Groups, create the frontend task group in the stack
+#    VPC. Allow the frontend TCP port from the ALB group and allow all
+#    outbound IPv4 traffic.
+# 2. After private routing, IAM, the frontend image and HTTPS listener are
+#    ready, follow modules/ecs-service/main.tf with the frontend values
+#    below. Use the frontend target group and task role, all private subnets,
+#    and the frontend task group.
+# 3. Copy the environment map into the container settings with the actual
+#    Cognito IDs. For BACKEND_URL use the public API HTTPS URL or the private
+#    Cloud Map URL as calculated in service_discovery.tf.
+
 ## Frontend (Next.js storefront) : private subnets, sirf ALB se traffic ##
 
 # Control access to private Next.js tasks.
@@ -63,7 +75,7 @@ module "frontend" {
     AWS_REGION           = var.region
     COGNITO_USER_POOL_ID = aws_cognito_user_pool.main.id
     COGNITO_CLIENT_ID    = aws_cognito_user_pool_client.web.id
-  }, var.floci_backend == null ? {} : {
+    }, var.floci_backend == null ? {} : {
     AWS_ENDPOINT = var.floci_backend.endpoint
   })
 

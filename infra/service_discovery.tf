@@ -1,5 +1,15 @@
 # Summary: Optional Cloud Map registration and the frontend runtime backend URL.
 
+# AWS Console steps
+# 1. If backend_discovery_namespace is set, open AWS Cloud Map > Namespaces
+#    and create a private DNS namespace with that name in the stack VPC.
+# 2. In the namespace, create service backend with multivalue routing and
+#    an A record with TTL 10. Select it as the backend ECS service registry.
+# 3. Set the frontend's BACKEND_URL to http://backend.NAMESPACE:PORT, replacing
+#    NAMESPACE and PORT with the configured values. Allow frontend tasks to
+#    reach the backend port in its security group.
+# With a null namespace, use https:// followed by var.api_domain.
+
 # Choose a private namespace or use the public API hostname with the default null value.
 variable "backend_discovery_namespace" {
   description = "Private DNS namespace for backend discovery. Null uses the public API hostname."

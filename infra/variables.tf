@@ -1,5 +1,12 @@
 # Summary: Inputs for naming, DNS, networking, ECS sizing, secrets, and Floci.
 
+# AWS Console reference
+# Use the effective values from terraform.tfvars or the selected var-file
+# when following the console steps. Choose the AWS region first, then use
+# the naming, DNS, network, CPU/memory, port and scaling values below in the
+# corresponding consoles. Supply existing Secrets Manager ARNs for secret
+# references. Floci settings are for emulator deployments.
+
 ## General ##
 
 # Set the project prefix for resource names.

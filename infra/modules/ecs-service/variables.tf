@@ -1,5 +1,12 @@
 # Summary: Inputs required to deploy, network, and scale one Fargate service.
 
+# AWS Console reference
+# Use the values passed by the root module in ECS task definition and
+# service settings, and in CloudWatch Logs for retention. VPC subnet IDs,
+# security group IDs, the target group, and role ARNs identify existing
+# resources. Enter secret references as valueFrom entries in the container
+# definition. Select the Cloud Map registry only when registry_arn is set.
+
 # Name the ECS service, container, and log group suffix.
 variable "name" {
   description = "Service name; also used as container name and log group suffix"

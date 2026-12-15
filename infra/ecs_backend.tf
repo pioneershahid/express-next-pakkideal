@@ -1,5 +1,18 @@
 # Summary: Express Fargate service, backend network access, and runtime configuration.
 
+# AWS Console steps
+# 1. In EC2 > Security Groups, create the backend task group in the stack VPC.
+#    Allow the backend TCP port from the ALB group, and also from the frontend
+#    task group when private discovery is enabled. Allow all outbound IPv4.
+# 2. After private routing, IAM, the backend image and HTTPS rules are ready,
+#    follow modules/ecs-service/main.tf with the backend values below. Use
+#    the backend target group and task role, all private subnets, and the
+#    backend task group. Select the Cloud Map service when configured.
+# 3. Copy the environment map into the container settings, using actual table
+#    and Cognito IDs and the frontend HTTPS origin. Add configured Secrets
+#    Manager references with the corresponding variable names. Emulator
+#    overrides apply only when floci_backend is set.
+
 ## Backend (Express API) : private subnets ##
 
 # Control access to private Express tasks.

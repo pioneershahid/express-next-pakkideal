@@ -1,5 +1,18 @@
 # Summary: ECS execution and task roles for image pulls, logs, secrets, DynamoDB, and ECS Exec.
 
+# AWS Console steps
+# 1. In IAM > Roles > Create role, create the execution, backend task and
+#    frontend task roles using the names below. Each trusts
+#    ecs-tasks.amazonaws.com to call sts:AssumeRole.
+# 2. Attach AmazonECSTaskExecutionRolePolicy to the execution role. When
+#    extra_backend_secrets is populated, add the inline policy below with
+#    secretsmanager:GetSecretValue scoped to those secret ARNs.
+# 3. On the backend task role, add an inline JSON policy with the DynamoDB
+#    actions below scoped to the task table ARN and its index/* ARN pattern.
+# 4. On both task roles, add the four ssmmessages actions below with resource
+#    "*". In ECS, select the execution role and the appropriate task role
+#    in their respective task definition fields.
+
 # Build reusable task trust, secret references, table ARNs, and ECS Exec permissions.
 locals {
   backend_secret_map  = var.extra_backend_secrets
