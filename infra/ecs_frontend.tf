@@ -50,14 +50,16 @@ module "frontend" {
   region             = var.region
   log_retention_days = var.log_retention_days
 
-  environment = {
+  environment = merge({
     NODE_ENV             = "production"
     PORT                 = tostring(var.frontend_port)
     BACKEND_URL          = local.backend_url
     AWS_REGION           = var.region
     COGNITO_USER_POOL_ID = aws_cognito_user_pool.main.id
     COGNITO_CLIENT_ID    = aws_cognito_user_pool_client.web.id
-  }
+  }, var.floci_backend == null ? {} : {
+    AWS_ENDPOINT = var.floci_backend.endpoint
+  })
 
   depends_on = [
     aws_lb_listener.http,

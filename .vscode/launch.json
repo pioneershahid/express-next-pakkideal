@@ -25,7 +25,7 @@
       "console": "integratedTerminal",
       "runtimeArgs": ["--inspect=9230"],
       "cwd": "${workspaceFolder}/frontend",
-      "envFile": "${workspaceFolder}/frontend/.env.local",
+      "envFile": "${workspaceFolder}/frontend/.env",
       "sourceMaps": true,
       "skipFiles": ["<node_internals>/**"],
       "serverReadyAction": {
