@@ -1,6 +1,6 @@
 # Deployment design decisions
 
-[README deployment steps](README.md#aws-terraform-deployment) chalane ke liye hain. Yahan current design, alternatives aur unko choose karne ki conditions hain.
+[Terraform deployment steps](infra/README.md#aws-terraform-deployment) · [Architecture diagram](architecture.svg) · [Floci troubleshooting](infra/troubleshooting.md)
 
 ## Current design
 
@@ -19,6 +19,14 @@ Browser
 ```
 
 Browser same-origin Next.js routes use karta hai. Next.js Cognito ID token ko HttpOnly cookie se read karke Express ko bearer token bhejta hai. Express token verify karta hai aur user ke tasks par kaam karta hai. Current ALB design mein API ingress public hai aur ECS task IPs private hain. API host rule ke ilawa ALB raw `/health`, `/tasks` aur `/tasks/*` ko bhi Express tak forward karta hai. Cloud Map enable karne se Next.js ka internal route badalta hai. Public API alias aur backend forwarding rules Terraform mein rehte hain.
+
+Diagram Cloud Map enabled request path dikhata hai. Cognito managed AWS service hai aur ECS tasks private subnets mein chalte hain. Public API ingress aur Terraform ka default ALB path upar ke flow mein dikhaye gaye hain.
+
+## Design review
+
+- **Floci ke liye Cloud Map rakhein.** Private DNS se Next.js Express ko seedha HTTP par call karta hai. Is se Floci ke public API route par Node.js ka local CA trust issue bypass hota hai. AWS mein Cloud Map enable karne ka faisla internal HTTP ki encryption requirements aur direct API clients ki zaroorat par depend karta hai. Public route par TLS ALB par terminate hoti hai. ALB se ECS target groups tak HTTP use hoti hai.
+- **Task health ko workload evidence se verify karein.** Floci 2.6.0 ki observation mein cluster summary ne 28 running tasks report kiye jab ek frontend aur ek backend healthy the. Capacity ya routing change decide karne se pehle per-service counts, task `lastStatus`, Docker containers aur health responses verify karein. Cluster summary mismatch ko emulator diagnostics mein track karein. [Stale counter checks](infra/troubleshooting.md#stale-floci-task-counter)
+- **Public Express ingress ka faisla client requirements se karein.** Browser flow Next.js proxy use karta hai. Agar deployment sirf isi flow ko support kare, Express ko private rakhne ke liye neeche wala option fit hai. Direct API clients hon to public routes aur Cognito token validation retain karne ka reason clear hai.
 
 ## Architecture alternatives
 
