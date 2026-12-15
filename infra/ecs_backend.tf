@@ -1,10 +1,14 @@
+# Summary: Express Fargate service, backend network access, and runtime configuration.
+
 ## Backend (Express API) : private subnets ##
 
+# Control access to private Express tasks.
 resource "aws_security_group" "ecs-task-security-group" {
   name        = "${var.project}-${var.environment}-ecs-task-${var.backend_server_name}-sg"
   description = "Backend ECS tasks: ingress only from the ALB"
   vpc_id      = aws_vpc.main.id
 
+  # Allow the ALB to reach the Express container port.
   ingress {
     description     = "Backend port from ALB"
     protocol        = "tcp"
@@ -13,9 +17,11 @@ resource "aws_security_group" "ecs-task-security-group" {
     security_groups = [aws_security_group.alb.id]
   }
 
+  # Add a frontend ingress rule when Cloud Map is enabled.
   dynamic "ingress" {
     for_each = var.backend_discovery_namespace == null ? [] : [1]
 
+    # Allow frontend tasks to connect directly to the Express port.
     content {
       description     = "Backend port from frontend tasks"
       protocol        = "tcp"
@@ -25,6 +31,7 @@ resource "aws_security_group" "ecs-task-security-group" {
     }
   }
 
+  # Allow outbound connections for AWS APIs and other dependencies.
   egress {
     protocol    = "-1"
     from_port   = 0
@@ -37,6 +44,7 @@ resource "aws_security_group" "ecs-task-security-group" {
   }
 }
 
+# Deploy Express with DynamoDB, Cognito, logs, and optional Cloud Map registration.
 module "backend" {
   source = "./modules/ecs-service"
 

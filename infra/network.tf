@@ -1,12 +1,17 @@
+# Summary: Multi-AZ VPC, subnet routing, NAT egress, and AWS gateway endpoints.
+
+# Discover available zones in the selected region.
 data "aws_availability_zones" "available" {
   state = "available"
 }
 
+# Select zones and determine how many NAT gateways to create.
 locals {
   azs       = slice(data.aws_availability_zones.available.names, 0, var.az_count)
   nat_count = var.single_nat_gateway ? 1 : var.az_count
 }
 
+# Create the VPC and enable DNS resolution and hostnames.
 resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
   enable_dns_support   = true
@@ -17,6 +22,7 @@ resource "aws_vpc" "main" {
   }
 }
 
+# Attach the internet gateway to the VPC.
 resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
 
@@ -29,6 +35,7 @@ resource "aws_internet_gateway" "main" {
 # Public  : sirf ALB aur NAT gateway
 # Private : ECS tasks (frontend + backend)
 
+# Allocate one public subnet per selected zone for the ALB and NAT.
 resource "aws_subnet" "public" {
   count                   = var.az_count
   vpc_id                  = aws_vpc.main.id
@@ -42,6 +49,7 @@ resource "aws_subnet" "public" {
   }
 }
 
+# Allocate one private subnet per selected zone for ECS tasks.
 resource "aws_subnet" "private" {
   count                   = var.az_count
   vpc_id                  = aws_vpc.main.id
@@ -57,6 +65,7 @@ resource "aws_subnet" "private" {
 
 ## NAT: private tasks ko outbound internet (ECR pull, Firebase, payment APIs) ##
 
+# Allocate a public IP for each NAT gateway.
 resource "aws_eip" "nat" {
   count  = local.nat_count
   domain = "vpc"
@@ -68,6 +77,7 @@ resource "aws_eip" "nat" {
   depends_on = [aws_internet_gateway.main]
 }
 
+# Create public NAT gateways for outbound private-subnet traffic.
 resource "aws_nat_gateway" "main" {
   count         = local.nat_count
   allocation_id = aws_eip.nat[count.index].id
@@ -82,9 +92,11 @@ resource "aws_nat_gateway" "main" {
 
 ## Route tables ##
 
+# Create the shared routing table for the public subnets.
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
 
+  # Send public default traffic through the internet gateway.
   route {
     cidr_block = "0.0.0.0/0"
     gateway_id = aws_internet_gateway.main.id
@@ -95,16 +107,19 @@ resource "aws_route_table" "public" {
   }
 }
 
+# Associate each public subnet with the shared public route table.
 resource "aws_route_table_association" "public" {
   count          = var.az_count
   subnet_id      = aws_subnet.public[count.index].id
   route_table_id = aws_route_table.public.id
 }
 
+# Create a private route table per selected zone.
 resource "aws_route_table" "private" {
   count  = var.az_count
   vpc_id = aws_vpc.main.id
 
+  # Send private default traffic through the shared or zone-local NAT gateway.
   route {
     cidr_block     = "0.0.0.0/0"
     nat_gateway_id = aws_nat_gateway.main[var.single_nat_gateway ? 0 : count.index].id
@@ -115,6 +130,7 @@ resource "aws_route_table" "private" {
   }
 }
 
+# Associate each private subnet with its zone-specific route table.
 resource "aws_route_table_association" "private" {
   count          = var.az_count
   subnet_id      = aws_subnet.private[count.index].id
@@ -123,6 +139,7 @@ resource "aws_route_table_association" "private" {
 
 ## Gateway endpoints (free): S3 aur DynamoDB traffic NAT se nahi guzarta ##
 
+# Route S3 traffic from private subnets through a gateway endpoint.
 resource "aws_vpc_endpoint" "s3" {
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.region}.s3"
@@ -134,6 +151,7 @@ resource "aws_vpc_endpoint" "s3" {
   }
 }
 
+# Route DynamoDB traffic from private subnets through a gateway endpoint.
 resource "aws_vpc_endpoint" "dynamodb" {
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.${var.region}.dynamodb"

@@ -1,10 +1,14 @@
+# Summary: Next.js Fargate service, frontend network access, and runtime configuration.
+
 ## Frontend (Next.js storefront) : private subnets, sirf ALB se traffic ##
 
+# Control access to private Next.js tasks.
 resource "aws_security_group" "frontend-task-security-group" {
   name        = "${var.project}-${var.environment}-ecs-task-${var.frontend_server_name}-sg"
   description = "Frontend ECS tasks: ingress only from the ALB"
   vpc_id      = aws_vpc.main.id
 
+  # Allow the ALB to reach the Next.js container port.
   ingress {
     description     = "Frontend port from ALB"
     protocol        = "tcp"
@@ -13,6 +17,7 @@ resource "aws_security_group" "frontend-task-security-group" {
     security_groups = [aws_security_group.alb.id]
   }
 
+  # Allow outbound access for Cognito and backend requests.
   egress {
     protocol    = "-1"
     from_port   = 0
@@ -25,6 +30,7 @@ resource "aws_security_group" "frontend-task-security-group" {
   }
 }
 
+# Deploy Next.js with its image, target group, Cognito settings, and runtime backend URL.
 module "frontend" {
   source = "./modules/ecs-service"
 

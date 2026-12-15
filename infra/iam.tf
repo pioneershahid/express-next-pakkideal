@@ -1,3 +1,6 @@
+# Summary: ECS execution and task roles for image pulls, logs, secrets, DynamoDB, and ECS Exec.
+
+# Build reusable task trust, secret references, table ARNs, and ECS Exec permissions.
 locals {
   backend_secret_map  = var.extra_backend_secrets
   backend_secrets     = [for k, v in local.backend_secret_map : { name = k, valueFrom = v }]
@@ -32,16 +35,19 @@ locals {
 
 ## Execution role: ECR pull, logs, secrets read (ECS agent use karta hai) ##
 
+# Create the execution role used by ECS at task startup.
 resource "aws_iam_role" "ecs-task-execution-role" {
   name               = "${var.project}-${var.environment}-ecs-task-execution-role"
   assume_role_policy = local.ecs_assume_role_policy
 }
 
+# Grant standard permissions for ECR image pulls and CloudWatch logging.
 resource "aws_iam_role_policy_attachment" "ecs-task-execution-role-attachment" {
   role       = aws_iam_role.ecs-task-execution-role.id
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
+# Allow ECS to retrieve configured Secrets Manager values when present.
 resource "aws_iam_role_policy" "ecs-task-execution-secrets-policy" {
   count = length(local.backend_secret_arns) > 0 ? 1 : 0
   name  = "${var.project}-${var.environment}-ecs-secrets-policy"
@@ -59,11 +65,13 @@ resource "aws_iam_role_policy" "ecs-task-execution-secrets-policy" {
 
 ## Backend task role: app ke andar se AWS access (least privilege) ##
 
+# Create the application role assumed by Express tasks.
 resource "aws_iam_role" "backend-task-role" {
   name               = "${var.project}-${var.environment}-ecs-${var.backend_server_name}-task-role"
   assume_role_policy = local.ecs_assume_role_policy
 }
 
+# Grant Express DynamoDB access to the tasks table and enable ECS Exec channels.
 resource "aws_iam_role_policy" "backend-task-policy" {
   name = "${var.project}-${var.environment}-ecs-${var.backend_server_name}-task-policy"
   role = aws_iam_role.backend-task-role.id
@@ -96,11 +104,13 @@ resource "aws_iam_role_policy" "backend-task-policy" {
 
 ## Frontend task role: AWS resources ki zaroorat nahi, sirf ECS Exec ##
 
+# Create a separate application role for Next.js tasks.
 resource "aws_iam_role" "frontend-task-role" {
   name               = "${var.project}-${var.environment}-ecs-${var.frontend_server_name}-task-role"
   assume_role_policy = local.ecs_assume_role_policy
 }
 
+# Grant the frontend task the Session Manager channels used by ECS Exec.
 resource "aws_iam_role_policy" "frontend-task-policy" {
   name = "${var.project}-${var.environment}-ecs-${var.frontend_server_name}-task-policy"
   role = aws_iam_role.frontend-task-role.id
