@@ -1,0 +1,3 @@
+bucket = "dp-express-next-tasks"
+# bucket = "replace-with-your-terraform-state-bucket"
+region = "us-east-1"

@@ -1,0 +1,12 @@
+project     = "tasks"
+environment = "dev"
+region      = "us-east-1"
+
+hosted_zone_name = "example.com"
+app_domain       = "tasks.example.com"
+api_domain       = "api.example.com"
+
+# For production:
+# single_nat_gateway = false
+# backend_min_count  = 2
+# frontend_min_count = 2

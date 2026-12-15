@@ -1,0 +1,68 @@
+## Frontend (Next.js storefront) : private subnets, sirf ALB se traffic ##
+
+resource "aws_security_group" "frontend-task-security-group" {
+  name        = "${var.project}-${var.environment}-ecs-task-${var.frontend_server_name}-sg"
+  description = "Frontend ECS tasks: ingress only from the ALB"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    description     = "Frontend port from ALB"
+    protocol        = "tcp"
+    from_port       = var.frontend_port
+    to_port         = var.frontend_port
+    security_groups = [aws_security_group.alb.id]
+  }
+
+  egress {
+    protocol    = "-1"
+    from_port   = 0
+    to_port     = 0
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "${var.project}-${var.environment}-ecs-task-${var.frontend_server_name}-sg"
+  }
+}
+
+module "frontend" {
+  source = "./modules/ecs-service"
+
+  name         = "${var.project}-${var.environment}-${var.frontend_server_name}"
+  cluster_arn  = aws_ecs_cluster.ecs-cluster.arn
+  cluster_name = aws_ecs_cluster.ecs-cluster.name
+
+  image              = "${aws_ecr_repository.frontend.repository_url}:${var.image_tag}"
+  container_port     = var.frontend_port
+  cpu                = var.frontend_cpu
+  memory             = var.frontend_memory
+  min_count          = var.frontend_min_count
+  max_count          = var.frontend_max_count
+  cpu_target_percent = var.cpu_target_percent
+
+  subnet_ids         = aws_subnet.private[*].id
+  security_group_ids = [aws_security_group.frontend-task-security-group.id]
+  target_group_arn   = aws_lb_target_group.frontend.arn
+
+  execution_role_arn = aws_iam_role.ecs-task-execution-role.arn
+  task_role_arn      = aws_iam_role.frontend-task-role.arn
+
+  region             = var.region
+  log_retention_days = var.log_retention_days
+
+  environment = {
+    NODE_ENV             = "production"
+    PORT                 = tostring(var.frontend_port)
+    BACKEND_URL          = local.backend_url
+    AWS_REGION           = var.region
+    COGNITO_USER_POOL_ID = aws_cognito_user_pool.main.id
+    COGNITO_CLIENT_ID    = aws_cognito_user_pool_client.web.id
+  }
+
+  depends_on = [
+    aws_lb_listener.http,
+    aws_lb_listener.https,
+    aws_route_table_association.private,
+    aws_nat_gateway.main,
+  ]
+}

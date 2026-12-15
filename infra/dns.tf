@@ -1,0 +1,92 @@
+# Use the existing public zone so applying this stack does not create a duplicate
+# zone or replace the domain's registrar delegation.
+data "aws_route53_zone" "main" {
+  name         = var.hosted_zone_name
+  private_zone = false
+}
+
+# Older state files managed this same zone as a resource. Keep the existing zone
+# when transitioning to the data source above.
+removed {
+  from = aws_route53_zone.main
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+############################################
+# ACM Certificate
+############################################
+## ACM certificate (storefront + API ek hi cert mein) ##
+
+resource "aws_acm_certificate" "main" {
+  domain_name               = var.app_domain
+  subject_alternative_names = [var.api_domain]
+  validation_method         = "DNS"
+
+  lifecycle {
+    create_before_destroy = true
+  }
+
+  tags = {
+    Name = "${var.project}-${var.environment}-cert"
+  }
+}
+
+############################################
+# Certificate Validation Records
+############################################
+resource "aws_route53_record" "cert_validation" {
+  for_each = {
+    for dvo in aws_acm_certificate.main.domain_validation_options : dvo.domain_name => {
+      name   = dvo.resource_record_name
+      record = dvo.resource_record_value
+      type   = dvo.resource_record_type
+    }
+  }
+
+  allow_overwrite = true
+  zone_id         = data.aws_route53_zone.main.zone_id
+  name            = each.value.name
+  type            = each.value.type
+  ttl             = 60
+  records         = [each.value.record]
+}
+
+resource "aws_acm_certificate_validation" "main" {
+  certificate_arn         = aws_acm_certificate.main.arn
+  validation_record_fqdns = [for r in aws_route53_record.cert_validation : r.fqdn]
+}
+
+############################################
+# App DNS Record
+############################################
+## Public records: dono hostnames ALB ko point karte hain ##
+
+resource "aws_route53_record" "app" {
+  zone_id = data.aws_route53_zone.main.zone_id
+  name    = var.app_domain
+  type    = "A"
+
+  alias {
+    name                   = aws_lb.main.dns_name
+    zone_id                = aws_lb.main.zone_id
+    evaluate_target_health = true
+  }
+}
+
+############################################
+# API DNS Record
+############################################
+resource "aws_route53_record" "api" {
+  zone_id = data.aws_route53_zone.main.zone_id
+  name    = var.api_domain
+  type    = "A"
+
+  alias {
+    name                   = aws_lb.main.dns_name
+    zone_id                = aws_lb.main.zone_id
+    evaluate_target_health = true
+  }
+}

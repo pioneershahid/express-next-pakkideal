@@ -1,0 +1,112 @@
+locals {
+  backend_secret_map  = var.extra_backend_secrets
+  backend_secrets     = [for k, v in local.backend_secret_map : { name = k, valueFrom = v }]
+  backend_secret_arns = values(local.backend_secret_map)
+
+  dynamodb_table_arns = [
+    aws_dynamodb_table.tasks.arn,
+  ]
+
+  ecs_assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "TrustTask"
+      Effect    = "Allow"
+      Action    = "sts:AssumeRole"
+      Principal = { Service = "ecs-tasks.amazonaws.com" }
+    }]
+  })
+
+  # ECS Exec (enable_execute_command = true) ke liye zaroori
+  ssm_exec_statement = {
+    Effect = "Allow"
+    Action = [
+      "ssmmessages:CreateControlChannel",
+      "ssmmessages:CreateDataChannel",
+      "ssmmessages:OpenControlChannel",
+      "ssmmessages:OpenDataChannel"
+    ]
+    Resource = "*"
+  }
+}
+
+## Execution role: ECR pull, logs, secrets read (ECS agent use karta hai) ##
+
+resource "aws_iam_role" "ecs-task-execution-role" {
+  name               = "${var.project}-${var.environment}-ecs-task-execution-role"
+  assume_role_policy = local.ecs_assume_role_policy
+}
+
+resource "aws_iam_role_policy_attachment" "ecs-task-execution-role-attachment" {
+  role       = aws_iam_role.ecs-task-execution-role.id
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+}
+
+resource "aws_iam_role_policy" "ecs-task-execution-secrets-policy" {
+  count = length(local.backend_secret_arns) > 0 ? 1 : 0
+  name  = "${var.project}-${var.environment}-ecs-secrets-policy"
+  role  = aws_iam_role.ecs-task-execution-role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["secretsmanager:GetSecretValue"]
+      Resource = local.backend_secret_arns
+    }]
+  })
+}
+
+## Backend task role: app ke andar se AWS access (least privilege) ##
+
+resource "aws_iam_role" "backend-task-role" {
+  name               = "${var.project}-${var.environment}-ecs-${var.backend_server_name}-task-role"
+  assume_role_policy = local.ecs_assume_role_policy
+}
+
+resource "aws_iam_role_policy" "backend-task-policy" {
+  name = "${var.project}-${var.environment}-ecs-${var.backend_server_name}-task-policy"
+  role = aws_iam_role.backend-task-role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "dynamodb:GetItem",
+          "dynamodb:PutItem",
+          "dynamodb:UpdateItem",
+          "dynamodb:DeleteItem",
+          "dynamodb:Scan",
+          "dynamodb:Query",
+          "dynamodb:BatchGetItem",
+          "dynamodb:BatchWriteItem",
+          "dynamodb:TransactWriteItems"
+        ]
+        Resource = concat(
+          local.dynamodb_table_arns,
+          [for arn in local.dynamodb_table_arns : "${arn}/index/*"]
+        )
+      },
+      local.ssm_exec_statement
+    ]
+  })
+}
+
+## Frontend task role: AWS resources ki zaroorat nahi, sirf ECS Exec ##
+
+resource "aws_iam_role" "frontend-task-role" {
+  name               = "${var.project}-${var.environment}-ecs-${var.frontend_server_name}-task-role"
+  assume_role_policy = local.ecs_assume_role_policy
+}
+
+resource "aws_iam_role_policy" "frontend-task-policy" {
+  name = "${var.project}-${var.environment}-ecs-${var.frontend_server_name}-task-policy"
+  role = aws_iam_role.frontend-task-role.id
+
+  policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [local.ssm_exec_statement]
+  })
+}

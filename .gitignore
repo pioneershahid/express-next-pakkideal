@@ -1,0 +1,30 @@
+# Local runtime configuration; keep the corresponding *.example files committed.
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Node dependencies and build output.
+node_modules/
+.next/
+/backend/dist/
+*.tsbuildinfo
+
+# Terraform working files, local config and state exports.
+.terraform/
+.terraform-floci/
+*.tfstate
+*.tfstate.*
+*.tfplan
+/infra/backend.hcl
+/infra/terraform.tfvars
+/infra/outputs.txt
+
+# Local notes and demo credentials.
+/Untitled-1.txt
+/FLOCI-DEMO.local.md
