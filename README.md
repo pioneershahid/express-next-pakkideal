@@ -204,6 +204,8 @@ Browser mein frontend URL kholein aur deployed Cognito pool ke user se sign in k
 
 Image build ke waqt Compose hostname set karna zaroori nahi. Agar Express EC2 par chale, pehle us ka stable DNS name ya internal ALB configure karein. Phir reachable URL ECS task env mein set karein aur frontend roll out karein. Usi frontend network se DNS, backend port aur security group access verify karein. Private hostname resolve karne ke liye frontend ko us VPC ya connected DNS/network tak access chahiye.
 
+Cloud Map private DNS deta hai. Jab Next.js ka `BACKEND_URL` `http://backend.tasks.internal:3000` ho, frontend-to-Express call private HTTP par hoti hai.
+
 Floci ki `floci.tfvars` Cloud Map enable karti hai. Backend ECS tasks private DNS service mein register hote hain. Terraform us name ko frontend ke `BACKEND_URL` mein inject karta hai. Browser ka HTTPS aur public API alias ALB par rehte hain. AWS ke private routing alternatives aur selection ke liye [Design decisions](Design%20decision.md#private-service-discovery) dekhein.
 
 <a id="floci-deployment"></a>
@@ -467,7 +469,8 @@ The browser sent `POST https://tasks.example.com/api/tasks` to `192.168.1.33:443
 | `GET https://api.example.com/health` | 200 from Express |
 | `GET https://api.example.com/tasks` without a session token | 401 from Express |
 | `GET https://tasks.example.com/api/tasks` | 502 with `{"message":"Backend unreachable"}` |
-| Node fetch from inside the frontend task | DNS resolves `api.example.com` to `172.18.0.2`, then TLS fails with `SELF_SIGNED_CERT_IN_CHAIN` | | Same container with the Floci CA supplied to a one-off Node process | `/health` returns 200 and `/tasks` returns the expected 401 without a session token |
+| Node fetch from inside the frontend task | DNS resolves `api.example.com` to `172.18.0.2`, then TLS fails with `SELF_SIGNED_CERT_IN_CHAIN` |
+| Same container with the Floci CA supplied to a one-off Node process | `/health` returns 200 and `/tasks` returns the expected 401 without a session token |
 
 Both GET and POST use the same proxy helper. The 502 is generated when that helper catches the failed outbound request. It returns the backend's status when a response actually arrives. The tests used GET requests and did not create a task or modify the deployment.
 
@@ -480,7 +483,7 @@ These are paths under `/opt/express-next-tasks` on the SSH host.
 | `frontend/app/api/tasks/route.ts:7` and `:12` | Both methods proxy to Express `/tasks`. |
 | `frontend/lib/backend.ts:4`, `:9` and `:26` | The runtime URL, the actual fetch, and the catch block that masks the Node error behind a generic 502. |
 | `infra/ecs_frontend.tf:54` | The ECS task receives `BACKEND_URL=https://api.example.com` at runtime. |
-| `frontend/Dockerfile:11` | The Node runtime stage starts Next.js. The Floci CA belongs in the local variant of this stage. |
+| `frontend/Dockerfile:11` | The standard runtime stage starts Next.js. |
 | `scripts/deploy-local.sh:55` and `:79` | The local frontend build and the ECS redeploy. The PowerShell equivalent is `scripts/deploy-images-local.ps1`. |
 | `backend/src/routes/taskRoutes.ts:56` | Express returns 201 after authenticated task creation. |
 
@@ -510,43 +513,10 @@ docker exec -i -e NODE_EXTRA_CA_CERTS=/dev/stdin "$fe" node -e "$probe" \
 
 During the incident, the first probe printed `SELF_SIGNED_CERT_IN_CHAIN`. The second trusted the CA for that process and returned 200. The `cause.code` field is more useful than Node's top-level `fetch failed` message.
 
-### Add the Floci CA to the local frontend image
+### Current fix on Floci and AWS
 
-1. Copy the Floci **root certificate** into the frontend build context. Use the certificate file ending in `.crt` and keep the CA private key on the server.
+Set `backend_discovery_namespace = "tasks.internal"` in the environment tfvars. Terraform registers Express with ECS service discovery and sets the Next.js task's `BACKEND_URL` to `http://backend.tasks.internal:3000`. Use the standard frontend image. Once deployed, run the first Node probe from the frontend task and expect HTTP 200. The one-off CA probe above applies to the earlier public HTTPS backend route.
 
-   ```bash
-   cd /opt/express-next-tasks
-   install -m 0644 /opt/floci/data/aws/tls/floci-root-ca.crt frontend/floci-root-ca.crt
-   ```
-
-2. Append these stages to `frontend/Dockerfile`, after the existing `run` stage. Select `floci` explicitly when building for the emulator. The last stage keeps the default build on the original runtime.
-
-   ```dockerfile
-   FROM run AS floci
-   COPY --chmod=0644 floci-root-ca.crt /app/floci-root-ca.crt
-   ENV NODE_EXTRA_CA_CERTS=/app/floci-root-ca.crt
-
-   FROM run AS production
-   ```
-
-   Node reads `NODE_EXTRA_CA_CERTS` at process startup. This adds the local CA while keeping certificate and hostname verification enabled. [Node.js CLI documentation](https://nodejs.org/api/cli.html#node_extra_ca_certsfile)
-
-3. Use the `faws` helper above and your existing Floci ECR login to build, push and roll out **only the frontend**. The image below is the one the running ECS task definition uses. If this host needs a registry login, use the login block at lines 38–47 of `scripts/deploy-local.sh`.
-
-   ```bash
-   cd /opt/express-next-tasks
-   frontend_image=000000000000.dkr.ecr.us-east-1.localhost:4566/tasks-dev-frontend:latest
-   docker build --target floci -t "$frontend_image" frontend &&
-     docker push "$frontend_image" &&
-     region=us-east-1 faws ecs update-service --cluster tasks-dev-ecs-cluster \
-       --service tasks-dev-frontend --force-new-deployment \
-       --query 'service.{name:serviceName,desired:desiredCount,running:runningCount}' \
-       --output table
-   ```
-
-   For future builds through the local script, add `--target floci` to its **frontend** `docker build` command so the next push retains this fix. If the CA changes, copy the new certificate and rebuild that image.
-
-4. Once the new frontend task is running, reselect `fe`, confirm the certificate is readable and run the first Node probe again without the temporary CA injection. Expect 200. An unauthenticated GET to the public frontend's `/api/tasks` should return the backend's 401. Finally, sign in and add a task from the browser. DevTools should show 201 and the task should appear in the list. If the response changes to an application error after TLS succeeds, read its body before checking auth or the database.
 
 ## How the earlier DNS and ALB diagnoses worked
 

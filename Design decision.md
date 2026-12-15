@@ -32,7 +32,8 @@ Browser same-origin Next.js routes use karta hai. Next.js Cognito ID token ko Ht
 
 ## Private service discovery
 
-- **Cloud Map private DNS** repo mein implemented option hai. ECS backend task IPs register karta hai aur frontend `backend.tasks.internal` resolve karta hai. Floci tfvars isi route ko select karti hain. AWS par bhi `backend_discovery_namespace = "tasks.internal"` se enable kar sakte hain. Frontend task ke network se DNS aur HTTP reachability verify karein. [Floci Cloud Map DNS](https://floci.io/floci/services/cloudmap/#dns-resolution)
+- **Cloud Map private DNS** repo mein implemented option hai. ECS backend task IPs register karta hai aur frontend `backend.tasks.internal` resolve karta hai. 
+
 - **ECS Service Connect** AWS par managed proxy aur short alias ka option hai. Dono ECS services ek namespace join karti hain. Backend ke named port mapping, misaal `backend-http`, ko Service Connect service mein reference karein. Frontend client ka `BACKEND_URL` alias par set karein, jaise `http://backend:3000`. Security group ko frontend se backend port allow karna hoga. Is repo ko Service Connect configuration add karni hogi. Floci ke actual data path ke liye Cloud Map DNS use karein. [AWS Service Connect configuration](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/create-service-connect.html) · [Floci ECS](https://floci.io/floci/services/ecs/)
 
 ## API Gateway kab use karein?
