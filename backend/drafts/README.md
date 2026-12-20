@@ -1,3 +1,3 @@
-# Pending route migrations
+# Historical route drafts
 
-File upload and Socket.IO chat are retained here because their original implementations still rely on missing packages, incomplete configuration and unverified identity. The compiled backend includes the completed task, user, product, blog and order routes. See the extension plan for the requirements to migrate these drafts.
+The old file and chat code is preserved for reference. The active implementations are src/routes/fileRoute.ts and src/routes/chatRoute.ts; the chat data module is src/data/chat.ts.
