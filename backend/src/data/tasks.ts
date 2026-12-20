@@ -1,25 +1,25 @@
+// models/task.ts defines the Task interface. routes/taskRoutes.ts handles HTTP requests, validation, status codes and filtering.
+// The data module handles persistence. That division makes it possible to change persistence details independently of the React UI.
+
+// A request currently intended to list tasks travels through these files:
+
+// Browser /api/tasks?limit=20
+//   -> frontend/app/api/tasks/route.ts
+//   -> frontend/lib/backend.ts (adds Cognito bearer token)
+//   -> Express app.ts (mounts router and auth)
+//   -> middleware/auth.ts (verifies token, assigns req.user.id)
+//   -> routes/taskRoutes.ts (calls listTasks)
+//   -> data/tasks.ts (queries by userId)
+//   -> DynamoDB tasks table
+//   -> JSON response back to the browser
+
+// The authenticated user ID comes from the verified Cognito sub. Every task lookup uses the user ID and task ID together. Follow the same ownership pattern for private new resources.
+
 import { randomUUID } from "crypto";
-import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import {
-  DynamoDBDocumentClient,
-  QueryCommand,
-  GetCommand,
-  PutCommand,
-  UpdateCommand,
-  DeleteCommand,
-} from "@aws-sdk/lib-dynamodb";
+import { docClient, QueryCommand, GetCommand, UpdateCommand, DeleteCommand, PutCommand } from "../database/dynamoClient";
 import { Task } from "../models/task";
 
-const region = process.env.AWS_REGION ?? "us-east-1";
-const endpoint = process.env.AWS_ENDPOINT?.trim() || undefined;
 const tableName = process.env.TASKS_TABLE ?? "tasks-dev-tasks";
-
-const client = new DynamoDBClient({
-  region,
-  ...(endpoint ? { endpoint } : {}),
-});
-
-const docClient = DynamoDBDocumentClient.from(client);
 
 function toTask(item: Record<string, unknown>): Task {
   return {

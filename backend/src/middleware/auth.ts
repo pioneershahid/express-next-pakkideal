@@ -38,13 +38,29 @@ function getJwks() {
   return jwks;
 }
 
+export async function verifyCognitoToken(token: string) {
+  if (!userPoolId || !clientId) throw new Error("Cognito configuration is incomplete");
+  const { payload } = await jwtVerify(token, getJwks(), {
+    issuer: getIssuer(),
+    audience: clientId,
+  });
+  if (!payload.sub || payload.token_use !== "id" || typeof payload.exp !== "number" || payload.exp <= Date.now() / 1000) {
+    throw new Error("A valid Cognito ID token is required");
+  }
+  return {
+    id: payload.sub,
+    email: typeof payload.email === "string" ? payload.email : undefined,
+    expiresAt: payload.exp * 1000,
+  };
+}
+
 export async function auth(
   req: AuthenticatedRequest,
   res: Response,
   next: NextFunction
 ) {
-  if (!userPoolId) {
-    return res.status(500).json({ message: "COGNITO_USER_POOL_ID is not configured" });
+  if (!userPoolId || !clientId) {
+    return res.status(500).json({ message: "Cognito user pool or app client is not configured" });
   }
 
   const header = req.headers.authorization ?? "";
@@ -52,34 +68,12 @@ export async function auth(
     return res.status(401).json({ message: "Unauthorized: Bearer token required" });
   }
 
-  const token = header.slice(7).trim();
   try {
-    const { payload } = await jwtVerify(token, getJwks(), {
-      issuer: getIssuer(),
-      ...(clientId ? { audience: clientId } : {}),
-    });
-
-    if (!payload.sub) {
-      return res.status(403).json({ message: "Forbidden: missing subject claim" });
-    }
-
-    req.user = {
-      id: payload.sub,
-      email: typeof payload.email === "string" ? payload.email : undefined,
-    };
+    const user = await verifyCognitoToken(header.slice(7).trim());
+    req.user = { id: user.id, email: user.email };
     next();
   } catch (error) {
-    // Keep the API response generic, but log the verification reason locally
-    // so issuer, audience, expiry, signature, and JWKS failures are diagnosable.
-    const tokenIssuer =
-      error && typeof error === "object" && "payload" in error
-        ? (error as { payload?: { iss?: unknown } }).payload?.iss
-        : undefined;
-    console.error("Cognito token verification failed:", {
-      expectedIssuer: getIssuer(),
-      tokenIssuer,
-      error: error instanceof Error ? error.message : String(error),
-    });
+    console.error("Cognito token verification failed:", error instanceof Error ? error.message : String(error));
     return res.status(403).json({ message: "Forbidden: invalid or expired token" });
   }
 }

@@ -1,38 +1,53 @@
 import express from "express";
 import cors from "cors";
+import http from "http";
 import taskRoutes from "./routes/taskRoutes";
+import productRoutes from "./routes/productRoutes";
+import userRoutes from "./routes/usersRoute";
+import blogRoutes from "./routes/blogsRoute";
+import orderRoutes from "./routes/orderRoutes";
+import fileRoutes from "./routes/fileRoute";
+import chatRoutes, { attachChat } from "./routes/chatRoute";
 import { logger } from "./middleware/logger";
 import { auth } from "./middleware/auth";
 import { notFound, errorHandler } from "./middleware/errorHandler";
 
 const app = express();
+const server = http.createServer(app);
 
-// Sirf tab zaroori jab browser seedha backend ko call kare.
-// Next.js proxy (/api/*) use karein to CORS ki zaroorat nahi.
-const origins = (process.env.CORS_ORIGIN ?? "http://localhost:3000")
+const origins = (process.env.CORS_ORIGIN ?? "http://localhost:4306")
   .split(",")
-  .map((o) => o.trim());
-app.use(cors({ origin: origins }));
+  .map((origin) => origin.trim());
 
-app.use(express.json());
+app.use(cors({ origin: origins }));
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true }));
 app.use(logger);
 
-// Public route: ALB / ECS health check ke liye (auth ke bina)
 app.get("/health", (_req, res) => {
   res.json({ status: "Healthy" });
 });
 
-// Protected routes
-app.use("/tasks", auth, taskRoutes);
+// Keep the original task URL available during the versioned API migration.
+app.use(["/tasks", "/api/v1/tasks"], auth, taskRoutes);
+app.use("/api/v1/products", auth, productRoutes);
+app.use("/api/v1/users", auth, userRoutes);
+app.use("/api/v1/blogs", auth, blogRoutes);
+app.use("/api/v1/orders", auth, orderRoutes);
+app.use("/api/v1/files", auth, fileRoutes);
+app.use("/api/v1/chat", auth, chatRoutes);
+
+app.get("/api/v1/tests", (_req, res) => {
+  res.json({ message: "Test route is working!" });
+});
 
 app.use(notFound);
 app.use(errorHandler);
 
 if (require.main === module) {
   const port = Number(process.env.PORT ?? 3000);
-
-  // 0.0.0.0 zaroori hai, warna container ke bahar se reachable nahi hoga
-  app.listen(port, "0.0.0.0", () => {
+  attachChat(server, origins);
+  server.listen(port, "0.0.0.0", () => {
     console.log(`Server running on port ${port}`);
   });
 }
