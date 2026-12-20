@@ -1,0 +1,15 @@
+{
+    "title": "Sample Product",
+    "mainCategory": "Electronics",
+    "subCategory": "Laptops",
+    "place": "New York",
+    "price": 999.99,
+    "postedByUser": "John Doe",
+    "exchange": false,
+    "comments": [],
+    "bids": [],
+    "featured": true,
+    "description": "This is a sample product description.",
+    "s3_url": "https://example.com/sample-product-image.jpg"
+  }
+  

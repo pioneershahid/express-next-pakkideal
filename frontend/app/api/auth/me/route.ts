@@ -1,23 +1,14 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { AUTH_COOKIE_NAME } from "@/lib/backend";
+import { getCurrentUser } from "@/lib/backend";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const token = cookies().get(AUTH_COOKIE_NAME)?.value;
-  if (!token) {
-    return NextResponse.json({ authenticated: false }, { status: 401 });
-  }
-
   try {
-    const payload = JSON.parse(
-      Buffer.from(token.split(".")[1], "base64url").toString("utf8")
-    );
-    return NextResponse.json({
-      authenticated: true,
-      email: payload.email ?? null,
-      sub: payload.sub ?? null,
-    });
+    const user = await getCurrentUser();
+    if (!user) return NextResponse.json({ authenticated: false }, { status: 401 });
+    return NextResponse.json({ authenticated: true, email: user.email ?? null, sub: user.id });
   } catch {
-    return NextResponse.json({ authenticated: false }, { status: 401 });
+    return NextResponse.json({ message: "Unable to verify identity" }, { status: 502 });
   }
 }

@@ -1,0 +1,35 @@
+import TaskBoard from "@/components/TasksBoard/TaskBoard";
+import AuthWrapper from "@/components/LoginComponent/AuthWrapper";
+import { backendFetch, getCurrentUser } from "@/lib/backend";
+import type { PaginatedTasks } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+export default async function TasksPage() {
+  let userEmail: string | null = null;
+  let initial: PaginatedTasks = { data: [], total: 0, page: 1, limit: 100 };
+  let error: string | null = null;
+
+  try {
+    const user = await getCurrentUser();
+    if (user) {
+      userEmail = user.email || "Signed-in user";
+      const response = await backendFetch("/api/v1/tasks?limit=100");
+      if (!response.ok) throw new Error(`Backend returned ${response.status}`);
+      initial = await response.json();
+    }
+  } catch (e) {
+    error = e instanceof Error ? e.message : "Backend unreachable";
+  }
+
+  return (
+    <main>
+      <h1>Task Manager</h1>
+      <p className="muted">Next.js (SSR) to Express API + Cognito + DynamoDB</p>
+      {error && !userEmail && <p className="error" role="alert">{error}</p>}
+      <AuthWrapper userEmail={userEmail}>
+        <TaskBoard initial={initial} initialError={error} />
+      </AuthWrapper>
+    </main>
+  );
+}

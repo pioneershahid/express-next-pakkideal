@@ -1,0 +1,379 @@
+/* Footer and shared legal-page styles, including responsive layout rules. */
+/****************************
+**  Style for all devices  **
+****************************/
+
+/*
+General
+*/
+
+body{
+    font-family: "Manrope", sans-serif;
+   }
+  
+  section {
+    border-bottom: solid thin rgb(220,220,220);
+   }
+  
+  /*
+  Page header
+  */
+  
+  header {
+    margin: -0.5 -0.5em 0 -0.5em;
+    text-align: center;
+   }
+  
+  /*
+  Section headings
+   */
+  
+  h1, h2, h3, h4, h5, h6, h7 {
+    font-family: "Manrope", sans-serif;
+    font-weight: normal;
+   }
+  
+  /* Style h1. Align the text. */
+  h1 {
+    text-align: center;
+   }
+  
+  /*
+  Navigation
+  */
+  
+  nav a {
+    text-decoration: none;
+    color: black;
+   }
+  
+  /* Style nav a:hover. Set the text colour. */
+  nav a:hover {
+    color: #b91e27;
+   }
+  
+  /* Style nav h1. Choose the font family and fallbacks, set the outer spacing. */
+  nav h1 {
+    font-family: "Manrope", sans-serif;
+    margin: 0 0 0.5em 0;
+  } 
+  
+  
+  /*
+  General content elements and styles
+  */
+  
+  ul, ol {
+    color: #b91e27;
+    font-weight: bold;
+    font-family: "Manrope", sans-serif;
+    font-size: 1.2em;
+   }
+  
+  ul {
+    list-style: square outside;
+   }
+  
+  /* Style ol span. Set the text colour, set the text weight, choose the font family and fallbacks, set the text size. */
+  ol span {
+    color: black;
+    font-weight: normal;
+    font-family: "Manrope", sans-serif;
+    font-size: 0.84em;
+   }
+   
+  /* Style ul span. Set the text colour, set the text weight, choose the font family and fallbacks, set the text size. */
+  ul span {
+    color: black;
+    font-weight: normal;
+    font-family: "Manrope", sans-serif;
+    font-size: 0.84em;
+   }
+   
+  blockquote {
+    border-left: solid thick #b91e27;
+   }
+   
+  em {
+    font-style: italic;
+   }
+  
+  /* Style strong. Set the text weight, set the text colour. */
+  strong {
+    font-weight: bold;
+    color: #b91e27;
+   }
+  
+  /* Nav to-top elements */
+  
+  nav.to-top {
+    display: block;
+    padding: 2.5em 0.5em 0.5em 2.5em;
+    margin: 0;
+    width: auto;
+    position: absolute;
+    right: 2em;
+    left: auto;
+    border-style: none;
+    background-color: transparent;
+   }
+  
+  /* Style nav.to-top a. Set the outer spacing, set the border appearance, set the text colour, set the text size. */
+  nav.to-top a {
+    margin: 0; border: 0;
+    text-decoration: none;
+    color: royalblue;
+    font-size: 0.8em;
+    font-weight: bold;
+    font-family: "Manrope", sans-serif;
+   }
+  
+  nav.to-top a:hover {
+    text-decoration: underline;
+   }
+  
+   
+  /********************************************
+  **  Style for devices with small displays  **
+  ********************************************/
+  @media (max-width: 46.9em){
+  
+  /*
+  General
+  */
+  
+  section {
+    margin: 0 -0.5em 1em -0.5em;
+    padding: 0 0.5em 1em 0.5em;
+   }
+  
+  /*
+  Page header
+  */
+  
+  header h1 {
+    padding: 0.5em 0 0 0;
+    font-size: 2.5em;
+   }
+  
+  /*
+  Section headings
+   */
+  
+  h2, h3, h4, h5, h6, h7 {
+    margin: 0.2em 0 0 1em;
+    padding: 0.1em;
+   }
+  
+  /* Style h1. Set the text size. */
+  h1 {
+    font-size: 1.5em;
+  /*  margin: 0 0 1em 0;*/
+   }
+  
+  /* Style h2. Set the text size. */
+  h2 {
+    font-size: 1.2em;
+  }
+  
+  /* Style h3. Set the text size. */
+  h3 {
+   font-size: 1.13em;
+   }
+   
+  /* Style h4. Set the text size. */
+  h4 {
+    font-size: 1.07em;
+   }
+  
+  
+  /*
+  Navigation
+  */
+  
+  /* Nav bar */
+  
+  nav {
+    margin: 1em 10% 1em 10%;
+    padding: 1em 0 0 0;
+    width: 22em;
+    border: solid thin rgb(240,240,240);
+   }
+  
+  /* Style nav ul. Set the outer spacing. */
+  nav ul {
+    margin: 0;
+    list-style: square outside;
+   }
+  
+  /* Style nav a. Choose the font family and fallbacks. */
+  nav a {
+    font-family: "Manrope", sans-serif;
+   }
+  
+  /* Style nav a:hover. Set the text weight. */
+  nav a:hover {
+    font-weight: bold;
+   }
+  
+  }
+  
+  
+  /********************************************
+  **  Style for devices with large displays  **
+  ********************************************/
+  @media (min-width: 47em) {
+  
+  
+  /*
+  General
+  */
+  
+  section {
+    margin: 0 -0.5em 1em -0.5em;
+    padding: 2em 8% 2em 8%;
+   }
+  
+  
+  /*
+  Page header
+  */
+   
+  header {
+    margin: 0 -0.5em 0 -0.5em;
+   }
+   
+  /* Style header h1. Set the inner spacing, set the text size. */
+  header h1 {
+    padding: 0.5em 0 0 0;
+    font-size: 4em;
+   }
+  
+  
+  /*
+  Section headings
+   */
+  
+  h2, h3, h4, h5, h6, h7 {
+    margin: 0.8em 0 0 7%;
+    padding: 0.2em;
+   }
+  
+  /* Style h1. Set the text size, align the text, set the outer spacing. */
+  h1 {
+    font-size: 2em;
+    text-align: center;
+    margin: 0 0 1em 0;
+   }
+  
+  /* Style h2. Set the text size. */
+  h2 {
+    font-size: 1.65em;
+  }
+  
+  /* Style h3. Set the text size. */
+  h3 {
+   font-size: 1.4em;
+   }
+   
+  /* Style h4. Set the text size. */
+  h4 {
+    font-size: 1.15em;
+   }
+  
+  
+  /*
+  Other content elements
+  */
+  
+  blockquote {
+    padding: 0 0 0 1.2em;
+    margin: 0 6em 0 4em;
+   }
+  
+  /* Style ul, ol. Set the inner spacing. */
+  ul, ol{
+   padding: 0 6em 0 6em;
+   }
+  
+  
+  /*
+  Navigation
+  */
+  
+  /* Nav bar */
+  
+  nav {
+    padding: 0 0 3.5em 0;
+    margin: 0 0 0 0;
+   }
+  
+  /* Style nav h1. Choose how the element participates in layout. */
+  nav h1 {
+    display: none;
+   }
+  
+  /* Style nav ul. Set the outer spacing, set the inner spacing, choose how the element is positioned, set the element width. */
+  nav ul {
+    margin: 0 0 0 -22.5em;
+    padding: 0;
+    float: left;
+    position: absolute;
+    width: 45em;
+    left: 50%;
+    border: solid thin rgb(240,240,240);
+    list-style: none outside;
+   }
+  
+  /* Style nav li. Set the outer spacing. */
+  nav li {
+    float: left;
+    margin: 1em;
+   }
+   
+  /* Style nav li ul. Choose how the element participates in layout. */
+  nav li ul {
+    display: none;
+   }
+  
+  /* Style nav a. Set the text size, set the text weight, choose the font family and fallbacks. */
+  nav a {
+    font-size: 1.1em;
+    font-weight: bold;
+    font-family: "Manrope", sans-serif;
+   }
+  
+  }
+
+  
+  
+  /**************************
+  **  Style for printouts  **
+  **************************/
+  @media print {
+  
+  /* Style nav.to-top. Choose how the element participates in layout. */
+  nav.to-top {
+    display: none;
+   }
+  
+}
+
+/*
+ * ============================================================
+ * POTENTIAL ISSUES AND AREAS FOR IMPROVEMENT
+ * ============================================================
+ * 
+ * ISSUE 1 - GLOBAL STYLE OVERRIDES
+ * ------------------------------------------------------------
+ * Selectors such as body, section, header and nav apply outside footer and
+ * legal documents. Scope them to intended wrappers.
+ * 
+ * ISSUE 2 - INVALID MARGIN
+ * ------------------------------------------------------------
+ * margin: -0.5 -0.5em 0 -0.5em contains a nonzero unitless length and may be
+ * ignored.
+ * 
+ * NOTE: Findings are based on source-code review. Runtime behavior and
+ * deployment configuration still need verification.
+ */

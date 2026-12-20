@@ -1,0 +1,291 @@
+[
+    {
+        "_id": "9ebdb261-b3f0-4de6-8166-a313b1d1b123",
+        "title": "Product 5",
+        "mainCategory": "Furniture",
+        "subCategory": "Tables",
+        "place": "San Francisco",
+        "price": 199.99,
+        "postedByUser": "User5",
+        "exchange": true,
+        "comments": [
+            {
+                "user": "UserI",
+                "comment": "Is it solid wood?"
+            },
+            {
+                "user": "UserJ",
+                "comment": "Dimensions, please?"
+            }
+        ],
+        "bids": [
+            {
+                "user": "UserO",
+                "amount": 180
+            },
+            {
+                "user": "UserP",
+                "amount": 210
+            }
+        ],
+        "dateAdded": 1693499402875,
+        "featured": true,
+        "description": "Solid wood coffee table in excellent condition.",
+        "s3_url": "https://example.com/product5.jpg",
+        "searchMeta": [
+            "Product",
+            "5",
+            "San",
+            "Francisco",
+            "Furniture",
+            "Tables",
+            "Solid",
+            "wood",
+            "coffee",
+            "table",
+            "in",
+            "excellent",
+            "condition."
+        ]
+    },
+    {
+        "_id": "d3be7e87-5b50-48fc-a924-3a771f77b32c",
+        "title": "Product 5",
+        "mainCategory": "Furniture",
+        "subCategory": "Tables",
+        "place": "San Francisco",
+        "price": 199.99,
+        "postedByUser": "User5",
+        "exchange": true,
+        "comments": [
+            {
+                "user": "UserI",
+                "comment": "Is it solid wood?"
+            },
+            {
+                "user": "UserJ",
+                "comment": "Dimensions, please?"
+            }
+        ],
+        "bids": [
+            {
+                "user": "UserO",
+                "amount": 180
+            },
+            {
+                "user": "UserP",
+                "amount": 210
+            }
+        ],
+        "dateAdded": 1693499431501,
+        "featured": true,
+        "description": "Solid wood coffee table in excellent condition.",
+        "s3_url": "https://example.com/product5.jpg",
+        "searchMeta": [
+            "Product",
+            "5",
+            "San",
+            "Francisco",
+            "Furniture",
+            "Tables",
+            "Solid",
+            "wood",
+            "coffee",
+            "table",
+            "in",
+            "excellent",
+            "condition."
+        ]
+    },
+    {
+        "_id": "5355f9a7-b748-4ca9-b83a-59bb96629482",
+        "title": "Product 4",
+        "mainCategory": "Clothing",
+        "subCategory": "Shoes",
+        "place": "Miami",
+        "price": 79.99,
+        "postedByUser": "User4",
+        "exchange": false,
+        "comments": [
+            {
+                "user": "UserG",
+                "comment": "What size is available?"
+            },
+            {
+                "user": "UserH",
+                "comment": "Do you have other colors?"
+            }
+        ],
+        "bids": [
+            {
+                "user": "UserM",
+                "amount": 70
+            },
+            {
+                "user": "UserN",
+                "amount": 75
+            }
+        ],
+        "dateAdded": 1693499437980,
+        "featured": false,
+        "description": "Stylish sneakers for everyday wear.",
+        "s3_url": "https://example.com/product4.jpg",
+        "searchMeta": [
+            "Product",
+            "4",
+            "Miami",
+            "Clothing",
+            "Shoes",
+            "Stylish",
+            "sneakers",
+            "for",
+            "everyday",
+            "wear."
+        ]
+    },
+    {
+        "_id": "7da1bd8f-667c-4b0c-be70-ea556be32ad4",
+        "title": "Product 3",
+        "mainCategory": "Electronics",
+        "subCategory": "Laptops",
+        "place": "Chicago",
+        "price": 899.99,
+        "postedByUser": "User3",
+        "exchange": true,
+        "comments": [
+            {
+                "user": "UserE",
+                "comment": "What's the battery life?"
+            },
+            {
+                "user": "UserF",
+                "comment": "Can you ship it?"
+            }
+        ],
+        "bids": [
+            {
+                "user": "UserK",
+                "amount": 850
+            },
+            {
+                "user": "UserL",
+                "amount": 880
+            }
+        ],
+        "dateAdded": 1693499445584,
+        "featured": true,
+        "description": "High-performance laptop with SSD and dedicated graphics.",
+        "s3_url": "https://example.com/product3.jpg",
+        "searchMeta": [
+            "Product",
+            "3",
+            "Chicago",
+            "Electronics",
+            "Laptops",
+            "High-performance",
+            "laptop",
+            "with",
+            "SSD",
+            "and",
+            "dedicated",
+            "graphics."
+        ]
+    },
+    {
+        "_id": "7530940b-7e78-42f9-8350-92e136bf7ebf",
+        "title": "Product 2",
+        "mainCategory": "Electronics",
+        "subCategory": "Smartphones",
+        "place": "Los Angeles",
+        "price": 599.99,
+        "postedByUser": "User2",
+        "exchange": false,
+        "comments": [
+            {
+                "user": "UserC",
+                "comment": "Good condition?"
+            },
+            {
+                "user": "UserD",
+                "comment": "Any scratches?"
+            }
+        ],
+        "bids": [
+            {
+                "user": "UserZ",
+                "amount": 550
+            },
+            {
+                "user": "UserW",
+                "amount": 580
+            }
+        ],
+        "dateAdded": 1693499451126,
+        "featured": false,
+        "description": "Gently used smartphone with a protective case.",
+        "s3_url": "https://example.com/product2.jpg",
+        "searchMeta": [
+            "Product",
+            "2",
+            "Los",
+            "Angeles",
+            "Electronics",
+            "Smartphones",
+            "Gently",
+            "used",
+            "smartphone",
+            "with",
+            "a",
+            "protective",
+            "case."
+        ]
+    },
+    {
+        "_id": "8a9247d4-9358-494e-a754-800e380ed120",
+        "title": "Product 1",
+        "mainCategory": "Electronics",
+        "subCategory": "Smartphones",
+        "place": "New York",
+        "price": 499.99,
+        "postedByUser": "User1",
+        "exchange": false,
+        "comments": [
+            {
+                "user": "UserA",
+                "comment": "Great deal!"
+            },
+            {
+                "user": "UserB",
+                "comment": "Is it unlocked?"
+            }
+        ],
+        "bids": [
+            {
+                "user": "UserX",
+                "amount": 450
+            },
+            {
+                "user": "UserY",
+                "amount": 480
+            }
+        ],
+        "dateAdded": 1693499457771,
+        "featured": true,
+        "description": "Brand new smartphone with all accessories.",
+        "s3_url": "https://example.com/product1.jpg",
+        "searchMeta": [
+            "Product",
+            "1",
+            "New",
+            "York",
+            "Electronics",
+            "Smartphones",
+            "Brand",
+            "new",
+            "smartphone",
+            "with",
+            "all",
+            "accessories."
+        ]
+    }
+]

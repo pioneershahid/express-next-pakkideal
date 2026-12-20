@@ -370,3 +370,18 @@ Run backend `npm run build` and `npm test` when making any supporting API change
 - `infra/storage.tf`, `infra/database.tf`, `infra/iam.tf`, `infra/ecs_backend.tf` — storage, chat table, backend role and runtime configuration.
 
 This is the revised frontend plan. Implementation of the React component migrations remains for the next phase; the files/chat changes in this turn are backend and infrastructure source changes.
+
+## Incremental storefront foundation
+
+The current homepage now composes `components/HeroSection/index.tsx`, `components/BrowseCategories/index.tsx`, and `components/ProductListings/index.tsx`. `app/layout.tsx` provides the shared Navbar and Footer. The existing TaskBoard and Cognito form remain in `components/TasksBoard` and `components/LoginComponent`, with the working task screen at `/tasks`. The basic `/profile` page reuses the Cognito auth form and verifies signed-in identity using Express `/api/v1/users/me`.
+
+The copied `categories/[id]`, `chat`, `product/[id]`, `profile/*` and `user-center/*` directories are correctly placed under `frontend/app` because they are browser pages. Use `frontend/app/api` only for `route.ts` HTTP handlers that forward data requests or perform server operations. Page routes and API routes may have similar but independent names, for example `/product/123` is a page while `/api/products/123` is a JSON proxy. Product detail pages now use `/products/[id]`, with their JSON proxy under `/api/products/[id]`.
+
+The 89 original copied files are staged with their relative paths under `frontend/reference/dealpakki`. They are excluded from active TypeScript checking and Docker builds until migrated. This preserves the source and avoids activating missing Firebase, Redux and obsolete API dependencies. To continue, compare the reference component to the active replacement, migrate the needed props/state/dependencies, and copy adapted code into the matching active `app` or `components` directory. The category/product/chat/profile subpages and legal pages currently provide explicit incremental placeholders where their feature is not connected. They do not call the old APIs.
+
+The verified authentication wiring and JSON proxy scaffolding are now in place. Continue Step 6B by implementing the private product listing, detail and create/edit UI using those proxies. The homepage catalogue will require the public marketplace access pattern described in Step 6B. No fake product records were added. Keep `/tasks` as the working development feature and verify it after each increment.
+## Corrected frontend routing foundation
+
+The active application matches the proposed structure. All browser pages use `app/.../page.tsx`, while JSON handlers use `app/api/.../route.ts`. The `/tasks` page and `/api/tasks` CRUD proxies are restored. Product details use `/products/[id]`, and the account API uses `/api/users/me`. The compatibility `/api/auth/me` route and the task/profile pages now verify identity through the Express user endpoint. The shared `lib/types.ts` contains the API contracts from this plan.
+
+The proxy handlers for products, blogs, orders, signed files and chat history are already implemented, including order idempotency-header forwarding. The corresponding feature pages are scaffolds; their actual React UI and data-loading behavior are intentionally the next implementation steps. Continue with Step 6B product listings, detail and creation UI, then proceed through the remaining feature phases. Keep the existing Task Manager available at `/tasks` and the DealPakki reference tree staged separately.

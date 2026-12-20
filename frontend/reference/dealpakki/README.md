@@ -1,0 +1,3 @@
+# DealPakki migration reference
+
+These files are the copied source from the existing reference marketplace. They retain their original relative app and component paths so you can migrate one feature at a time. They include legacy Firebase/Redux imports, old API paths, incomplete types and dependencies. This directory is excluded from active TypeScript checking because it is a reference tree; active pages and components remain fully type-checked. Copy or adapt the matching file into the live app/components directory when its migration step is complete. Avoid importing an unfinished file from this reference tree directly.
