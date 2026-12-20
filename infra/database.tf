@@ -63,3 +63,145 @@ resource "aws_dynamodb_table" "tasks" {
     Environment = var.environment
   }
 }
+
+# Private product storage keyed by owner and product ID.
+resource "aws_dynamodb_table" "products" {
+  name         = "${var.project}-${var.environment}-products"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "userId"
+  range_key    = "productId"
+
+  # Define the string partition key for each user.
+  attribute {
+    name = "userId"
+    type = "S"
+  }
+
+  # Define the string sort key for each product.
+  attribute {
+    name = "productId"
+    type = "S"
+  }
+
+  stream_enabled              = false
+  deletion_protection_enabled = local.deletion_protection
+
+  # Enable point-in-time recovery according to the environment.
+  point_in_time_recovery {
+    enabled = local.pitr_enabled
+  }
+
+  # Enable server-side encryption for table data.
+  server_side_encryption {
+    enabled = true
+  }
+
+  tags = {
+    Name        = "${var.project}-${var.environment}-products"
+    Environment = var.environment
+  }
+}
+
+# Private blog storage.
+resource "aws_dynamodb_table" "blogs" {
+  name         = "${var.project}-${var.environment}-blogs"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "userId"
+  range_key    = "blogId"
+
+  # Define the string partition key for each user.
+  attribute {
+    name = "userId"
+    type = "S"
+  }
+
+  # Define the string sort key for each blog.
+  attribute {
+    name = "blogId"
+    type = "S"
+  }
+
+  stream_enabled              = false
+  deletion_protection_enabled = local.deletion_protection
+
+  # Enable point-in-time recovery according to the environment.
+  point_in_time_recovery {
+    enabled = local.pitr_enabled
+  }
+
+  # Enable server-side encryption for table data.
+  server_side_encryption {
+    enabled = true
+  }
+
+  tags = {
+    Name        = "${var.project}-${var.environment}-blogs"
+    Environment = var.environment
+  }
+}
+
+# Owner-scoped orders with immutable price snapshots.
+resource "aws_dynamodb_table" "orders" {
+  name         = "${var.project}-${var.environment}-orders"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "userId"
+  range_key    = "orderId"
+
+  # Define the string partition key for each user.
+  attribute {
+    name = "userId"
+    type = "S"
+  }
+
+  # Define the string sort key for each order.
+  attribute {
+    name = "orderId"
+    type = "S"
+  }
+
+  stream_enabled              = false
+  deletion_protection_enabled = local.deletion_protection
+
+  # Enable point-in-time recovery according to the environment.
+  point_in_time_recovery {
+    enabled = local.pitr_enabled
+  }
+
+  # Enable server-side encryption for table data.
+  server_side_encryption {
+    enabled = true
+  }
+
+  tags = {
+    Name        = "${var.project}-${var.environment}-orders"
+    Environment = var.environment
+  }
+}
+
+# Each private message is written atomically into both participants' partitions.
+resource "aws_dynamodb_table" "chat" {
+  name         = "${var.project}-${var.environment}-chat"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "userId"
+  range_key    = "messageKey"
+
+  attribute {
+    name = "userId"
+    type = "S"
+  }
+
+  attribute {
+    name = "messageKey"
+    type = "S"
+  }
+
+  deletion_protection_enabled = local.deletion_protection
+
+  point_in_time_recovery {
+    enabled = local.pitr_enabled
+  }
+
+  server_side_encryption {
+    enabled = true
+  }
+}

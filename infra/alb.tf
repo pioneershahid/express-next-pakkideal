@@ -15,7 +15,7 @@
 #    path and query. On HTTPS port 443, select the validated ACM certificate
 #    and the configured TLS policy. Forward by default to the frontend group.
 # 6. On the HTTPS listener, add priority 5 for host var.api_domain and
-#    priority 10 for paths /health, /tasks and /tasks/*. Forward both to
+#    priority 10 for /health, legacy /tasks paths and /api/v1 paths. Forward both to
 #    the backend group. The path rule applies to every hostname.
 
 ## Public ALB: internet se sirf yehi resource reachable hai ##
@@ -149,7 +149,7 @@ resource "aws_lb_listener" "https" {
 # aws_lb_listener.https, not here).
 #
 #   api_host - Host header equals var.api_domain       -> backend (all paths)
-#   backend  - path is /health, /tasks or /tasks/*     -> backend (any host)
+#   backend  - path is /health, /tasks*, or /api/v1* -> backend (any host)
 #
 # Why both rules exist:
 #   - api_host: the API has its own subdomain, so every path on that host
@@ -166,7 +166,7 @@ resource "aws_lb_listener" "https" {
 # Path pattern notes:
 #   - "/tasks/*" matches "/tasks/" and anything below it (e.g. /tasks/123),
 #     but not "/tasks" itself, so both are listed.
-#   - The backend rule has no host condition. /health and /tasks* on ANY
+#   - The backend rule has no host condition. /health, /tasks paths and /api/v1 paths on ANY
 #     hostname go to Express, so the frontend cannot serve its own page at
 #     those paths. If it ever needs one, add a host_header condition here.
 # =============================================================================
@@ -191,7 +191,7 @@ resource "aws_lb_listener_rule" "api_host" {
   }
 }
 
-# Path-based routing (single ALB): /health, /tasks* -> backend, everything else -> frontend
+# Path-based routing (single ALB): /health, /tasks*, /api/v1* -> backend, everything else -> frontend
 # Route raw health and task paths to Express on the shared listener.
 resource "aws_lb_listener_rule" "backend" {
   listener_arn = aws_lb_listener.https.arn
@@ -207,8 +207,7 @@ resource "aws_lb_listener_rule" "backend" {
   condition {
     # List the raw Express paths exposed through the ALB.
     path_pattern {
-      values = ["/health", "/tasks", "/tasks/*"]
+      values = ["/health", "/tasks", "/tasks/*", "/api/v1", "/api/v1/*"]
     }
   }
 }
-

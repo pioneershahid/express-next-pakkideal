@@ -21,6 +21,10 @@ locals {
 
   dynamodb_table_arns = [
     aws_dynamodb_table.tasks.arn,
+    aws_dynamodb_table.products.arn,
+    aws_dynamodb_table.blogs.arn,
+    aws_dynamodb_table.orders.arn,
+    aws_dynamodb_table.chat.arn,
   ]
 
   ecs_assume_role_policy = jsonencode({
@@ -109,6 +113,11 @@ resource "aws_iam_role_policy" "backend-task-policy" {
           local.dynamodb_table_arns,
           [for arn in local.dynamodb_table_arns : "${arn}/index/*"]
         )
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject"]
+        Resource = "${aws_s3_bucket.uploads.arn}/uploads/*"
       },
       local.ssm_exec_statement
     ]

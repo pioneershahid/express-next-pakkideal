@@ -90,6 +90,11 @@ module "backend" {
     AWS_REGION           = var.region
     CORS_ORIGIN          = "https://${var.app_domain}"
     TASKS_TABLE          = aws_dynamodb_table.tasks.name
+    PRODUCTS_TABLE       = aws_dynamodb_table.products.name
+    BLOGS_TABLE          = aws_dynamodb_table.blogs.name
+    ORDERS_TABLE         = aws_dynamodb_table.orders.name
+    CHAT_TABLE           = aws_dynamodb_table.chat.name
+    UPLOADS_BUCKET       = aws_s3_bucket.uploads.bucket
     COGNITO_USER_POOL_ID = aws_cognito_user_pool.main.id
     COGNITO_CLIENT_ID    = aws_cognito_user_pool_client.web.id
     COGNITO_REGION       = var.region

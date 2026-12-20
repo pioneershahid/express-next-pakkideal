@@ -89,3 +89,8 @@ output "cognito_user_pool_id" {
 output "cognito_client_id" {
   value = aws_cognito_user_pool_client.web.id
 }
+
+output "uploads_bucket" {
+  description = "Private application uploads bucket"
+  value       = aws_s3_bucket.uploads.bucket
+}
