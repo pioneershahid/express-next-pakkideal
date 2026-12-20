@@ -6,13 +6,14 @@
       "type": "node",
       "request": "launch",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["--inspect=9229", "-r", "ts-node/register", "src/app.ts"],
+      "runtimeArgs": ["-r", "ts-node/register"],
+      "program": "${workspaceFolder}/backend/src/app.ts",
       "cwd": "${workspaceFolder}/backend",
       "envFile": "${workspaceFolder}/backend/.env",
       "env": {
-        // Host-only credential profile for local Floci development.
         "AWS_PROFILE": "floci"
       },
+      "console": "integratedTerminal",
       "sourceMaps": true,
       "skipFiles": ["<node_internals>/**"]
     },
@@ -22,16 +23,19 @@
       "request": "launch",
       "program": "${workspaceFolder}/frontend/node_modules/next/dist/bin/next",
       "args": ["dev", "-p", "4306"],
-      "console": "integratedTerminal",
-      "runtimeArgs": ["--inspect=9230"],
       "cwd": "${workspaceFolder}/frontend",
       "envFile": "${workspaceFolder}/frontend/.env",
+      "env": {
+        "AWS_PROFILE": "floci"
+      },
+      "console": "integratedTerminal",
+      "autoAttachChildProcesses": true,
       "sourceMaps": true,
       "skipFiles": ["<node_internals>/**"],
       "serverReadyAction": {
         "action": "debugWithChrome",
         "killOnServerStop": true,
-        "pattern": "- Local:.+(https?://.+)",
+        "pattern": "Local:\\s+(https?://\\S+)",
         "uriFormat": "%s",
         "webRoot": "${workspaceFolder}/frontend"
       }
