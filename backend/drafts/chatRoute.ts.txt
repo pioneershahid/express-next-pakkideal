@@ -1,0 +1,126 @@
+// Purpose. Registers Socket.IO chat events on the app's HTTP server.
+const express = require("express");
+// Set router to the result of express.Router().
+const router = express.Router();
+// Set socketIO to the module 'socket.io' using CommonJS.
+const socketIO = require('socket.io');
+
+// Extract dynamoClient from the module "../database/dynamoClient" using CommonJS for use as local variables.
+const { dynamoClient } = require("../database/dynamoClient");
+
+// In-memory messages collection for realtime chat (fallback if dynamo chat table not provisioned)
+// Messages and socket mappings live in memory for the lifetime of the server process.
+const inMemoryMessages = [];
+// Set connectedUsers to an empty object.
+const connectedUsers = {};
+
+// Expose the assigned value through CommonJS so other modules can import it.
+module.exports = (server) => {
+    // Attach Socket.IO to the HTTP server shared with Express.
+    const io = socketIO(server);
+
+    // Call io.on with the supplied arguments to perform this operation.
+    io.on('connection', (socket) => {
+        // Write diagnostic information to the developer console.
+        console.log('A user connected to chat socket');
+
+        // Associate the socket with the user identifier from its connection query when a token is supplied. The token is not verified in this handler.
+        socket.on('authenticate', (authToken) => {
+            // Only run this branch when !authToken evaluates to true, the else branch handles the other case.
+            if (!authToken) {
+                // Write diagnostic information to the developer console.
+                console.log("No auth token provided.");
+                // Send the No auth token provided! Socket.IO event to the connected client.
+                socket.emit("No auth token provided!");
+            } else {
+                // Set userUUID to socket.request._query.user.
+                let userUUID = socket.request._query.user;
+                // Assign userUUID to socket.userUUID.
+                socket.userUUID = userUUID;
+                // Assign socket to connectedUsers[userUUID].
+                connectedUsers[userUUID] = socket;
+            }
+        });
+
+        // Create and store a message, then forward it to the recipient if their socket is connected.
+        socket.on('private_chat', async function (data) {
+            // Set to_user to data.to_user.
+            const to_user = data.to_user;
+            // Set message to data.message.
+            const message = data.message;
+            // Set from_user to socket.request._query.user.
+            const from_user = socket.request._query.user;
+
+            // Set messageDoc to an object with 4 fields.
+            const messageDoc = {
+                from_user,
+                to_user,
+                message,
+                timestamp: new Date().toISOString(),
+            };
+
+            // Call inMemoryMessages.push with the supplied arguments to perform this operation.
+            inMemoryMessages.push(messageDoc);
+
+            // Only run this branch when Object.hasOwn(connectedUsers, to_user) evaluates to true.
+            if (Object.hasOwn(connectedUsers, to_user)) {
+                // Call connectedUsers[to_user].emit with the supplied arguments to perform this operation.
+                connectedUsers[to_user].emit('private_chat', {
+                    userUUID: socket.userUUID,
+                    // Set the message field to message.
+                    message: message
+                });
+            }
+            // Write diagnostic information to the developer console.
+            console.log("Message sent from user", from_user, "to user", to_user);
+        });
+
+        // Return messages exchanged in either direction between the current and requested users.
+        socket.on('retrieve_messages', async function (data) {
+            // Set messages to a subset of inMemoryMessages containing entries that satisfy the callback.
+            const messages = inMemoryMessages.filter(m => 
+                (m.from_user === socket.userUUID && m.to_user === data.to_user) ||
+                (m.from_user === data.to_user && m.to_user === socket.userUUID)
+            );
+            // Send the retrieve_messages Socket.IO event to the connected client.
+            socket.emit("retrieve_messages", messages);
+        });
+
+        // Remove the disconnected user from the active socket map.
+        socket.on('disconnect', () => {
+            // Write diagnostic information to the developer console.
+            console.log('A user disconnected from chat socket');
+            delete connectedUsers[socket.userUUID];
+        });
+    });
+
+    // Return router to the caller.
+    return router;
+};
+
+// ============================================================
+// POTENTIAL ISSUES AND AREAS FOR IMPROVEMENT
+// ============================================================
+//
+// ISSUE 1 - UNVERIFIED SOCKET IDENTITY
+// ------------------------------------------------------------
+// The authenticate event checks only token presence and trusts the user query
+// parameter. Verify identity and conversation access.
+//
+// ISSUE 2 - IN-MEMORY MESSAGES
+// ------------------------------------------------------------
+// History disappears on restart, grows without a bound and is not shared
+// across instances.
+//
+// ISSUE 3 - ONE SOCKET PER USER
+// ------------------------------------------------------------
+// A newer socket replaces an earlier mapping; disconnecting the earlier socket
+// can remove the newer mapping.
+//
+// ISSUE 4 - UNVALIDATED MESSAGE PAYLOAD
+// ------------------------------------------------------------
+// Recipient and message are accepted without target authorization or
+// length/type checks.
+//
+// NOTE: Findings are based on source-code review. Runtime behavior and
+// deployment configuration still need verification.

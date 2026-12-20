@@ -1,0 +1,93 @@
+import { Router, Response } from "express";
+import { listProducts, getProduct, createProduct, updateProduct, deleteProduct } from "../data/products";
+import { AuthenticatedRequest } from "../middleware/auth";
+import { asyncHandler } from "../middleware/asyncHandler";
+import { validateProduct } from "../middleware/validate";
+
+
+// Set uuid to the module "uuid" using CommonJS.
+const uuid = require("uuid");
+
+var S3 = require("aws-sdk/clients/s3");
+// Set express to the module "express" using CommonJS.
+const express = require("express");
+// Set router to the result of express.Router().
+const router = express.Router();
+
+
+// example: http://localhost:4306/api/v1/signed-url?fileName=foobar&extension=png
+
+// The GET handler builds an object key, signs a time-limited PUT request, and returns both URLs. app.js currently leaves this router's mount commented out.
+router.get("/", async (req, res) => {
+  // Attempt the enclosed operations and handle any thrown error in the catch block.
+  try {
+    // Extract fileName, extension, mediaType from req.query for use as local variables.
+    const { fileName, extension, mediaType = "image" } = req.query;
+
+    // Set s3 to a new S3 instance.
+    const s3 = new S3({
+      credentials: {
+        // Configure the AWS access key identifier.
+        accessKeyId: configs.accessKey,
+        // Configure the AWS secret access key.
+        secretAccessKey: configs.secretKey,
+      },
+      // Choose the AWS region used by the SDK.
+      region: 'us-east-1'
+    });
+
+    // Set filenameWithExtension to a string assembled from fileName, extension.
+    const filenameWithExtension = `${fileName}.${extension}`;
+
+    // Set params to an object with 4 fields.
+    const params = {
+      // Select the S3 bucket containing the object.
+      Bucket: configs.bucketName,
+      // Identify the record by its primary key.
+      Key: filenameWithExtension,
+      // Set the signed URL lifetime in seconds.
+      Expires: 300, //s - 5mins
+      // Specify the HTTP content type expected during upload.
+      ContentType: `${mediaType}/${extension}`,
+    };
+
+    // Wait for the result of s3.getSignedUrlPromise("putObject", ...) and store the result in url.
+    const url = await s3.getSignedUrlPromise("putObject", params);
+
+    // Set result to an object with 2 fields.
+    const result = {
+      fileUrl: `https://${configs.bucketName}.s3.amazonaws.com/${filenameWithExtension}`,
+      uploadUrl: url,
+    };
+    // Call res.json with the supplied arguments to perform this operation.
+    res.json({ result });
+  } catch (error) {
+    // Send the HTTP status and JSON payload to the client.
+    res.status(500).json({ message: "" + error });
+  }
+});
+
+// Expose the assigned value through CommonJS so other modules can import it.
+module.exports = router;
+
+// ============================================================
+// POTENTIAL ISSUES AND AREAS FOR IMPROVEMENT
+// ============================================================
+//
+// ISSUE 1 - LEGACY SIGNER
+// ------------------------------------------------------------
+// This router is disabled in app.js; products.js contains the mounted signer.
+// Maintaining both risks inconsistent behavior.
+//
+// ISSUE 2 - UNPROTECTED UPLOAD SIGNING
+// ------------------------------------------------------------
+// If mounted, this handler accepts arbitrary file metadata without Firebase
+// authentication or validation.
+//
+// ISSUE 3 - FIXED REGION
+// ------------------------------------------------------------
+// The signer uses us-east-1 and explicit credentials instead of the shared
+// endpoint and region settings.
+//
+// NOTE: Findings are based on source-code review. Runtime behavior and
+// deployment configuration still need verification.
