@@ -26,7 +26,7 @@ export default async function Home() {
 
   if (userEmail) {
     try {
-      const res = await backendFetch("/tasks?limit=100");
+      const res = await backendFetch("/api/v1/tasks?limit=100");
       if (!res.ok) throw new Error(`Backend returned ${res.status}`);
       initial = await res.json();
     } catch (e) {

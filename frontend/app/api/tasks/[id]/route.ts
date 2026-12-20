@@ -6,23 +6,23 @@ export const dynamic = "force-dynamic";
 type Ctx = { params: { id: string } };
 
 export async function GET(_req: NextRequest, { params }: Ctx) {
-  return proxy(`/tasks/${encodeURIComponent(params.id)}`);
+  return proxy(`/api/v1/tasks/${encodeURIComponent(params.id)}`);
 }
 
 export async function PUT(req: NextRequest, { params }: Ctx) {
-  return proxy(`/tasks/${encodeURIComponent(params.id)}`, {
+  return proxy(`/api/v1/tasks/${encodeURIComponent(params.id)}`, {
     method: "PUT",
     body: await req.text(),
   });
 }
 
 export async function PATCH(req: NextRequest, { params }: Ctx) {
-  return proxy(`/tasks/${encodeURIComponent(params.id)}`, {
+  return proxy(`/api/v1/tasks/${encodeURIComponent(params.id)}`, {
     method: "PATCH",
     body: await req.text(),
   });
 }
 
 export async function DELETE(_req: NextRequest, { params }: Ctx) {
-  return proxy(`/tasks/${encodeURIComponent(params.id)}`, { method: "DELETE" });
+  return proxy(`/api/v1/tasks/${encodeURIComponent(params.id)}`, { method: "DELETE" });
 }
