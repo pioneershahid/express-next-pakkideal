@@ -72,11 +72,14 @@ module "frontend" {
     NODE_ENV             = "production"
     PORT                 = tostring(var.frontend_port)
     BACKEND_URL          = local.backend_url
+    APP_ORIGIN           = "https://${var.app_domain}"
     AWS_REGION           = var.region
     COGNITO_USER_POOL_ID = aws_cognito_user_pool.main.id
     COGNITO_CLIENT_ID    = aws_cognito_user_pool_client.web.id
     }, var.floci_backend == null ? {} : {
-    AWS_ENDPOINT = var.floci_backend.endpoint
+    AWS_ENDPOINT       = var.floci_backend.endpoint
+    FILE_RELAY_ENABLED = "true"
+    UPLOADS_BUCKET     = aws_s3_bucket.uploads.bucket
   })
 
   depends_on = [

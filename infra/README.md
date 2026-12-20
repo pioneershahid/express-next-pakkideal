@@ -99,7 +99,7 @@ Browser mein frontend URL kholein aur deployed Cognito pool ke user se sign in k
 | Default Terraform deployment | `https://<api_domain>`, public ALB ka API hostname |
 | Cloud Map enabled | `http://backend.tasks.internal:3000`, agar namespace `tasks.internal` ho |
 
-Cloud Map private DNS deta hai. Jab Next.js ka `BACKEND_URL` `http://backend.tasks.internal:3000` ho, frontend-to-Express call private HTTP par hoti hai.
+Cloud Map private DNS deta hai. Floci mein Next.js ka `BACKEND_URL` `http://backend.tasks-dev.internal:3000` ho, frontend-to-Express call private HTTP par hoti hai.
 
 Floci ki `floci.tfvars` Cloud Map enable karti hai. Backend ECS tasks private DNS service mein register hote hain. Terraform us name ko frontend ke `BACKEND_URL` mein inject karta hai. Browser ka HTTPS aur public API alias ALB par rehte hain. AWS ke private routing alternatives aur selection ke liye [Design decisions](../Design%20decision.md#private-service-discovery) dekhein.
 
@@ -145,6 +145,6 @@ for role in backend frontend; do
 done
 ```
 
-Naye frontend container mein `BACKEND_URL` inspect karein aur usi container se `http://backend.tasks.internal:3000/health` test karein. `200` aaye to phir browser se app health aur task proxy check karein. Bina login `GET /api/tasks` ka expected jawab `401` hai. Signed-in test user se task create karne par `201` aana chahiye. Backend replacement ke baad Cloud Map `list-instances --service-id <SERVICE_ID>` mein naye task ka ID aur IP confirm karein. Container IP ko env mein hardcode karne se agli replacement par route toot sakta hai.
+Naye frontend container mein `BACKEND_URL` inspect karein aur usi container se `http://backend.tasks-dev.internal:3000/health` test karein. `200` aaye to phir browser se app health aur task proxy check karein. Bina login `GET /api/tasks` ka expected jawab `401` hai. Signed-in test user se task create karne par `201` aana chahiye. Backend replacement ke baad Cloud Map `list-instances --service-id <SERVICE_ID>` mein naye task ka ID aur IP confirm karein. Container IP ko env mein hardcode karne se agli replacement par route toot sakta hai.
 
 **AWS par Cloud Map enable karna.** Normal AWS backend aur credentials use karein. Apni environment tfvars mein `backend_discovery_namespace = "tasks.internal"` add karein aur normal plan/apply follow karein. VPC mein DNS support aur hostnames enabled hone chahiye. Private backend HTTP ka faisla apni network aur encryption policy ke mutabiq karein.

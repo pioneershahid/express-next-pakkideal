@@ -4,7 +4,13 @@
 
 This document revises Step 6 of the backend extension plan after reviewing `C:\Users\shahi\Documents\DealPakki\DealPakki-FrontEnd`. Build the frontend in the Express + Next.js Tasks repository and use the existing DealPakki source as a reference.
 
-The target app uses Next.js 14 App Router, Express TypeScript, Cognito, DynamoDB, S3 and Socket.IO. DealPakki uses Next.js 13.4.12, React 18, Tailwind CSS, Redux, Firebase hooks and direct browser requests to its older backend. It has a rich marketplace UI, but several views contain sample data or assume API and identity fields that differ from your current backend. Keep the existing Next.js 14 app and working task UI as the starting point. Migrate selected components in small feature increments.
+The current target baseline uses Next.js 16.5.3 (App Router), React 19.3.1, TypeScript, Express, Cognito, DynamoDB, S3 and Socket.IO. Next.js server-side API handlers forward the verified session token to Express. DealPakki is the reference UI from an earlier stack: Next.js 13.4.12, React 18.2, Tailwind CSS 3, Redux and Firebase hooks with direct browser calls to its old backend. Its sample data and legacy API contracts require adaptation to the current backend.
+
+**Revision (December 2026):** The target frontend now uses the supported Next.js 16.5.3 and React 19.3.1 release, along with compatible React DOM and Node 24 type packages. Next.js 16 is Active LTS. The existing Node.js 24 runtime and TypeScript 5 setup meet the documented minimum requirements. Use the existing App Router, Cognito, server-side API proxies, CSS and Express architecture as the starting point. Tailwind and shared client-state libraries can be introduced when required by the actual component migration.
+
+The upgrade updates dependencies and the lockfile, converts `cookies()` and dynamic route `params` to asynchronous usage, and moves the Vitest 5 configuration to ESM. TypeScript uses the React automatic JSX runtime. Next.js generates route types through `npx next typegen`.
+
+Official references: [Next.js support policy](https://nextjs.org/support-policy), [Next.js 16 upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-16), [React versions](https://react.dev/versions).
 
 Current local application URLs are `http://localhost:4306` (Next.js) and `http://localhost:3000` (Express). The infrastructure uses the same container ports, with the ALB routing `/api/v1/*` to Express and the remaining browser routes to Next.js. The frontend server's `BACKEND_URL` is assigned by Terraform for ECS and by the local environment for local development.
 
@@ -23,30 +29,31 @@ Current local application URLs are `http://localhost:4306` (Next.js) and `http:/
 
 File and chat backend implementations include Terraform definitions and local environment variables. Their offline test suite uses real request routing and local signing or sockets with mocked AWS dependencies. Actual bucket/table provisioning, credentials and service integration remain necessary for a complete live workflow.
 
-## 2. What to reuse from DealPakki
+## 2. What to reuse from DealPakki — migration decisions and status
 
-| DealPakki source (relative to its frontend root) | Review | Migration decision |
+The supported private MVP screens are implemented in the target frontend. The legacy source remains under `frontend/reference/dealpakki`, which is excluded from active compilation. This includes the copied Redux and location context files. The following table records completed adaptation and decisions that require further backend work.
+
+| DealPakki source | Migration decision and implementation | Outstanding decision / next work |
 |---|---|---|
-| `app/layout.tsx`, `app/page.tsx`, `app/providers.tsx` | Global navbar, category bar, Redux provider and homepage composition with Hero, TopSearches, BrowseCategories and Products. | Reuse layout ideas and component hierarchy. Start with a simple Next.js server layout and add shared React state only where needed. Keep task route accessible. |
-| `components/Navbar/*`, `components/HeroSection/*`, `components/Footer/*` | Navigation, search, location, ad button and marketplace presentation. | Port navigation and layout incrementally. Make links reflect implemented routes. |
-| `components/ProductListings/index.tsx`, `ProductCard.tsx` | Fetches `/api/v1/products/all/5`, expects an array and fields such as `_id`, `title`, `s3_url`, `postedByUser`, `place` and fake rating values. | Convert to paginated responses and typed props. Use `id`, `name`, `userId`, `description`, `price`. Avoid fabricated ratings. |
-| `app/product/[id]/page.tsx`, `components/ProductPage/index.tsx`, `productView.tsx`, `AdDetails.tsx`, `AdPreview.tsx`, `CommentSection.tsx` | Product detail page, listing media, seller panel and comments. Fetches old `/products/id/:id` endpoint. | Use `/products/[id]` and the new detail proxy; add only fields supported by the backend. Comments and seller profile details need additional contracts. |
-| `components/CategoriesBar/CategoryIndex.tsx`, `components/BrowseCategories/*`, `components/Navbar/SearchBar.tsx` | Category selection and search fetch old public catalog paths. | Use UI composition after designing catalog access, category and search APIs. The current products API is owner-scoped. |
-| `components/NavBar-Overlays/AdIndex.tsx`, `AdModal.tsx`, `AdImage.tsx`, `AdExchange.tsx`, `AdPosted.tsx` | Multi-step listing form. Posts legacy product fields, hardcoded seller/location and no verified token. | Reuse the multi-step form pattern. Initially submit name, description and integer price only. Add listing media, categories and exchange fields after expanding the backend. |
-| `components/dropzone-uploader/index.tsx`, `common/endpoints.ts` | Direct signing GET, uploader and old endpoint constants. | Replace with same-origin signed-URL POST, direct S3 PUT and an owner-key download proxy. Store object keys. |
-| `components/LoginComponent/LoginModal.tsx`, `context/auth/*`, `firebase/*`, `app/providers.tsx` | Firebase authentication, Redux user state and client-side identity. Root layout does not restore authenticated user state on reload. | Keep current Cognito authentication and HttpOnly cookie. Replace Redux identity reads with server verified profile data, or context populated from `/api/users/me`. |
-| `app/profile/*`, `components/ProfilePage/Main.tsx`, `Listings.tsx`, `BidDetails.tsx`, `Password.tsx` | Profile, manage listings, bids and password UI. Main uses a legacy missing `/api/v1/user/signup` route and UID header. Some views are static. | Start with read-only profile and owner listings. Add profile PATCH, password change and bids only when respective backend features exist. |
-| `app/chat/page.tsx`, `components/ChatContainer/ChatList.tsx`, `ChatWindow.tsx`, `BuyerEntry.tsx`, `ChatSearch.tsx`, `ChatterInfo.tsx` | Chat page renders ChatList only; list is sample data and ChatWindow is a placeholder. No built socket integration. | Implement real list, selected conversation, history, message input, Socket.IO lifecycle and reconnect. |
-| `app/categories/[id]/page.tsx` | Category navigation. | Introduce after product categorization and filtering are supported. |
-| `app/user-center/privacy/page.tsx`, `app/user-center/t&c/page.tsx` | Static informational routes. | Migrate only current, applicable user-facing content if required. |
+| `app/layout.tsx`, `app/page.tsx`, `app/providers.tsx` | Implemented shared Navbar/Footer, storefront Hero, category cards, catalogue placeholder and preserved `/tasks`. | Public homepage catalogue needs a publication API. Redux provider is unnecessary for current server-verified session state. |
+| `components/Navbar/*`, `HeroSection/*`, `Footer/*` | Implemented marketplace navigation with verified account state, reference images and viewport-height footer layout. | Search, location autocomplete and ad promotion need catalogue/location requirements. |
+| `components/ProductListings/index.tsx`, `ProductCard.tsx` | Implemented typed ProductCard and ProductBoard with pagination and owner-specific listing management. | Public catalogue, ratings, comments, featured status, image attachments and seller displays need backend contracts. |
+| `app/product/[id]/page.tsx`, `components/ProductPage/*` | Implemented `/products/[id]` with API detail loader, editable product form and delete. | Public seller panel, media, comments and contact controls require published product data and access rules. |
+| `CategoriesBar/CategoryIndex.tsx`, `BrowseCategories/*`, `Navbar/SearchBar.tsx` | Implemented static browse categories and dynamic category page shells. | Design indexed public catalogue and filtering before connecting category/search controls. Location context is retained as a reference. |
+| `NavBar-Overlays/AdIndex.tsx`, `AdModal.tsx`, `AdImage.tsx`, `AdExchange.tsx`, `AdPosted.tsx` | Implemented `/products/new` form using name, description and integer price. Save status reflects the API response. | Choose listing categories, location, exchange options, currency, media and publication states before adding a multi-step ad wizard. |
+| `dropzone-uploader/index.tsx`, `common/endpoints.ts` | Implemented UploadPicker and `/files` with authenticated signing, direct PUT, private download link, size/type checks and object keys. | Add attachment metadata to product/blog models and verify uploaded content. Public media authorization and orphan cleanup require decisions. |
+| `LoginComponent/LoginModal.tsx`, `context/auth/*`, `firebase/*`, `app/providers.tsx` | Implemented Cognito sign-in, signup, confirmation, signout, verified identity and a server-rendered navbar using HttpOnly cookie. | Decide refresh/session renewal, password reset/change, social login and profile editing if needed. |
+| `app/profile/*`, `ProfilePage/*`, `UserCenter/*` | Implemented read-only Cognito profile and owner product management through ProductBoard. | Security settings and bids pages are placeholders. Additional profile fields need a defined profile table or Cognito attribute policy. |
+| `app/chat/page.tsx`, `ChatContainer/*` | Implemented authenticated conversation list, peer selection, paged history, WebSocket send/receive, reconnect/focus refresh and error states. | Conversation discovery, seller display data, moderation and cross-instance immediate delivery need design. The initial peer identifier is a known Cognito account ID. |
+| `app/categories/[id]/page.tsx` | Implemented dynamic slug lookup and unknown-category 404. | Product filtering waits for the catalogue model. |
+| `app/user-center/privacy/page.tsx`, `app/user-center/t&c/page.tsx` | Implemented accessible route shells. | Publish reviewed, current terms and privacy content before launch. The reference legal text needs review for this new application. |
 
-DealPakki has no completed payment UI, Stripe dependency, live chat client or corresponding Next.js API proxy architecture in its package and source reviewed. Do not copy its `node_modules`, old configuration, Firebase service account, example credentials or old lockfile. Copy only actual components and assets that the current project needs, and review their dependencies/imports. The DealPakki tree was read only for this review.
-
+Additional features are implemented using the same structure: private blog list/create/edit/delete, order list/create/details/cancel and standalone files. Payments remain a backend model and design exercise. The target uses regular CSS for current interfaces; consider Tailwind only if a later visual design requires migrating many utility-class components. Existing uploaded files remain private. All live integration tests still require a configured test environment and provisioned resources.
 ## 3. Establish the frontend structure and shared contracts
 
-Start with the existing `frontend/app/page.tsx`, `components/TaskBoard.tsx`, `components/AuthWrapper.tsx`, `components/AuthForm.tsx`, `lib/backend.ts`, `lib/types.ts` and `lib/cognito.ts`. They are the reference for correct Next.js server/client communication.
+Start with the existing `frontend/app/page.tsx`, `components/TasksBoard/TaskBoard.tsx`, `components/LoginComponent/AuthWrapper.tsx`, `components/LoginComponent/AuthForm.tsx`, `lib/backend.ts`, `lib/types.ts` and `lib/cognito.ts`. They are the reference for correct Next.js server/client communication.
 
-Suggested completed feature layout:
+Current feature layout (major files):
 
 ```text
 frontend/
@@ -60,9 +67,12 @@ frontend/
     profile/page.tsx
     profile/manage-listings/page.tsx
     blogs/page.tsx
+    blogs/new/page.tsx
     blogs/[id]/page.tsx
     orders/page.tsx
+    orders/new/page.tsx
     orders/[id]/page.tsx
+    files/page.tsx
     chat/page.tsx
     api/
       auth/...               # existing Cognito endpoints
@@ -80,25 +90,27 @@ frontend/
       chat/conversations/route.ts
       chat/conversations/[peerId]/messages/route.ts
   components/
-    Navbar.tsx
+    Navbar/index.tsx
     ProductListings/
     ProductPage/
-    ProfilePage/
+    PrivateFeature.tsx      # protected page shell
     ChatContainer/
     UploadPicker.tsx
     BlogBoard.tsx
     OrderBoard.tsx
   lib/
-    backend.ts               # server-only requests, existing
+    backend.ts               # server-only forwarding and verified identity
+    client-api.ts            # browser JSON fetch helper
+    request-origin.ts        # write-origin verification
     cognito.ts               # existing
     types.ts                 # typed API responses
 ```
 
-Use Tailwind only if you choose to migrate DealPakki's Tailwind classes extensively. Install Tailwind and configure Next.js 14-compatible tooling before copying those components, or convert selected styles to the existing global CSS approach. Do not replace the target package.json wholesale. Add `socket.io-client` to the frontend when implementing chat. The backend already declares the server library and a dev-only client for automated testing.
+Use Tailwind only if you choose to migrate DealPakki's Tailwind classes extensively. Install Tailwind and configure Next.js 16-compatible tooling before copying those components, or convert selected styles to the existing global CSS approach. Do not replace the target package.json wholesale. The frontend now includes `socket.io-client` for chat. The backend already declares the server library and a dev-only client for automated testing.
 
 ### API types
 
-Create precise interfaces consistent with backend responses. Suggested shared definitions include:
+The shared interfaces are implemented in `frontend/lib/types.ts`. Study them before changing the backend response shape:
 
 ```ts
 export interface Paginated<T> {
@@ -160,228 +172,204 @@ export interface Conversation {
 
 Add types for signed URLs and chat history cursor responses as needed. Keep API types separate from visual display props. Price is integer minor units, so explicitly choose display currency and convert input/formatting accordingly. The existing model does not yet include a currency field.
 
-## 4. Step 6A — Authentication and navigation
+## 4. Step 6A — Authentication and navigation (implemented foundation)
 
-1. Keep the existing `/api/auth/signin`, `/signup`, `/confirm` and `/signout` routes and AuthForm. They call Cognito from Next.js and store the ID token in the HttpOnly `tasks_id_token` cookie.
-2. Create `app/api/users/me/route.ts` with `GET` forwarding to `/api/v1/users/me` using the existing proxy helper. The backend verifies issuer, client audience, token type, subject and expiration. Use this verified response to initialize the navbar/profile on page load. Update the existing `/api/auth/me` implementation and server root page to use verified identity for authenticated UI rather than just decoding a JWT payload. Treat an invalid/expired response as signed out.
-3. Extract a shared layout/navbar from the DealPakki UI. Add navigation to Products, Blogs, Orders, Chat, Profile and Tasks only as each feature becomes available. Do not use the old Firebase hooks, UID as Authorization, hardcoded seller IDs or client-side token extraction. The bearer token forwarding remains in `lib/backend.ts`.
-4. Create `app/profile/page.tsx` using `backendFetch("/api/v1/users/me")` on the server and show email and ID. DealPakki's Main component has phone, address, name and image inputs that require a separate profile contract and storage. Profile user fields must be verified or linked to Cognito `sub`. Leave signup in Next.js. Do not store passwords in DynamoDB.
-5. For browser writes use same-origin Next API requests. Verify request origin as appropriate, keep cookies HttpOnly and SameSite, and use the backend for authorization. Show login, loading, failure and empty states.
+### 4.1 Learn the request flow
 
-Acceptance checks: reload a signed-in tab, sign out, test expired/missing cookie and attempt another user's record. The backend must enforce ownership independently of navigation and UI.
+1. Open `frontend/components/LoginComponent/AuthForm.tsx`. It is a client component: form inputs, mode, validation messages and pending state live in React. The browser POSTs email/password to `/api/auth/signin`; signup and confirmation use their respective endpoints.
+2. Open `frontend/app/api/auth/signin/route.ts`. This server handler calls Cognito using `frontend/lib/cognito.ts`. It accepts an ID token in the response and sets the `tasks_id_token` cookie with HttpOnly, SameSite=Lax, path `/`, expiration and `Secure` under HTTPS. Signup and confirm remain in Cognito. No application password is saved to DynamoDB.
+3. Open `frontend/lib/backend.ts`. `backendFetch()` awaits `cookies()`, reads the token in server code and forwards it as `Authorization: Bearer ...` to Express. `proxy()` forwards JSON and HTTP status back to Next.js. The browser only sees the API response.
+4. Open `backend/src/middleware/auth.ts`. Express verifies signature, issuer, client audience, token type, expiration and subject. Inspect `backend/src/routes/usersRoute.ts`, which returns verified `{ id, email }` for the caller. The subject ID is the stable user ownership key across products, blogs, orders and chat.
+5. Open `frontend/app/api/users/me/route.ts` (GET), `frontend/app/api/auth/me/route.ts` (compatibility response), and `getCurrentUser()` in `frontend/lib/backend.ts`. The latter returns `null` for missing/invalid identity and throws for an operational error. React `cache` reuses the result during a server render so the layout and page do not duplicate verification.
+6. Open `frontend/components/Navbar/index.tsx`. The async Server Component loads the verified user and shows Sign in or My account. This makes the shared layout request-aware. `AuthWrapper` shows login or signed-in content and handles signout with a disabled button and visible failures. `router.refresh()` requests updated server content after session changes. The Tasks page, profile page and PrivateFeature repeat the verified user check for protected content.
+7. `frontend/components/PrivateFeature.tsx` is used by private products, blogs, orders, files and chat. It loads the current user, gates client components behind AuthWrapper and shows identity errors. The backend still enforces ownership for each resource independently.
 
-## 5. Step 6B — Products and listing creation
+### 4.2 Same-origin write protection
 
-### Connect the supported private product API first
+Implemented `frontend/lib/request-origin.ts` to compare Origin (or Referer if Origin is absent) to `APP_ORIGIN` and reject unmatched, missing or opaque origins with 403. The Next.js proxy checks state-changing methods, and the signup/signin/confirm/signout handlers use the same validation. GET requests continue through the existing read path. `APP_ORIGIN=http://localhost:4306` is present in local environment settings; `infra/ecs_frontend.tf` sets the HTTPS application domain for deployed requests. Use `localhost` consistently in the browser. When manually testing a Next.js mutation with Postman, include the correct application Origin; direct Express testing uses its authenticated Bearer API. Review [Next.js authentication](https://nextjs.org/docs/app/guides/authentication) and the [OWASP origin verification guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
 
-1. Add `frontend/app/api/products/route.ts` with GET/POST using `proxy` and `req.nextUrl.search`, then `app/api/products/[id]/route.ts` with GET/PATCH/DELETE. Follow the existing `tasks` proxy patterns. For Next.js 14 use `params: { id: string }` and encode the path parameter.
+### 4.3 Footer positioning and shared layout — fixed
 
-```ts
-import { NextRequest } from "next/server";
-import { proxy } from "@/lib/backend";
+The earlier layout rendered Navbar, page content and Footer in sequence. Short pages did not occupy the entire viewport, so the footer appeared directly after the page body and moved upwards during navigation. Review these files:
 
-export const dynamic = "force-dynamic";
+- `frontend/app/layout.tsx` — contains the shared shell for all routes. A `div.site-content` surrounds `{children}` between Navbar and Footer.
+- `frontend/app/globals.css` — the CSS defines the vertical layout and named classes for the shell. The body uses `min-height: 100vh`, `min-height: 100dvh`, `display: flex`, and `flex-direction: column`. The content wrapper uses `flex: 1 0 auto`, which fills unused vertical space, and the header/footer use `flex-shrink: 0`.
+- `frontend/components/Footer/index.tsx` — footer links, branding and presentation (keep shared content here). Adjust its colour, padding and links using `.market-footer` in `globals.css`.
 
-export async function GET(req: NextRequest) {
-  return proxy(`/api/v1/products${req.nextUrl.search}`);
+```css
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
-
-export async function POST(req: NextRequest) {
-  return proxy("/api/v1/products", { method: "POST", body: await req.text() });
-}
+.site-content { flex: 1 0 auto; width: 100%; }
+.market-header, .market-footer { flex-shrink: 0; }
 ```
 
-2. Create the products page using `backendFetch("/api/v1/products?limit=20")` for initial data. Pass `Paginated<Product>` to a client listing component. The product list is private and owner-scoped, so use a heading such as My Listings. Add pagination and refresh after writes.
-3. Port the ProductListings/ProductCard components with typed display props. Map values as follows.
+This produces a footer at the bottom of short pages and after the content of long pages, without covering controls or overlapping scrollable content. Test by opening home, `/profile`, `/chat`, and a long product list; then resize to mobile. Modify this global shell whenever a future footer layout issue affects multiple pages.
 
-| DealPakki legacy property/endpoint | Current API | Change |
-|---|---|---|
-| `_id` | `id` | React key and dynamic route parameter. |
-| `title` | `name` | Display title and form field. |
-| `postedByUser` | `userId` | Verified owner from API; do not submit owner. |
-| `price` as string/number | `price` integer | Validate and convert to minor units. |
-| `dateAdded` | `createdAt` ISO string | Format presentation date. |
-| `s3_url` | No product media field yet | Use neutral placeholder initially; later persist verified object keys. |
-| `mainCategory`, `subCategory`, `place`, `exchange`, `featured`, `bids`, `comments`, `searchMeta` | No current equivalents | Add only after implementing matching backend fields and rules. |
-| `/products/all/5` | `/api/products?page=1&limit=5` | Read `response.data` instead of expecting a bare array. |
-| `/products/id/:id` | `/api/products/:id` | Use encoded ID and handle 404. |
-| `/products/search/...`, `/products/category/...` | No matching product API | Add query support/correct DynamoDB index design first. |
+### 4.4 Review checklist
 
-4. Create detail page and list/create/edit/delete flows. Reuse AdIndex's multi-step form design only when its required fields exist. The initial create request is `{ name, description, price }`. The owner ID, created timestamp and product ID come from Express. Implement loading, validation, HTTP status presentation, disabled save while pending and confirmation for delete.
-5. Connect ProfilePage/Listings to the same API. A user can only list and manage their own products with the current table design.
-6. Add a public marketplace phase separately. Define published/draft listing status, seller ID, product categories/location, currency and media keys. Add a catalog read API and appropriate DynamoDB access patterns for listing/category/search; use a distinct public read contract and protected seller writes. Update the old homepage Latest Products, CategoryIndex and SearchBar only after this is ready. Ensure public file access is authorized by listing visibility. Public marketplace browsing and buying other users' products are currently unavailable.
+- Done: shared navigation, sign-in/up/confirmation, signout, verified profile, same-origin API proxy, origin-protected writes, cookie attributes, route layout and error states.
+- Done: verified account state in Navbar and existing task screen protected.
+- Pending: live Cognito registration/confirmation, login, reload, logout, expiration and invalid-session testing with actual configured resources. Token renewal/refresh, password reset/change, MFA, social login and profile attribute editing depend on product requirements and are not implemented. Use Cognito for credentials; design a user profile table only for additional application-specific data.
+- Pending: locations, public search, seller identity, business-specific privacy/terms. They require the corresponding catalogue and legal content decisions described in Section 2.
 
-Acceptance checks: create, list, view, edit and delete a product; verify another user receives 404 for a private product ID; check pagination boundaries and invalid price; refresh the page.
+## 5. Step 6B — Products and listing creation (implemented private MVP)
 
-## 6. Step 6C — File upload and media preview
+### 5.1 Understand the complete flow
 
-The backend now signs S3 PUT URLs at `POST /api/v1/files/signed-url` with JSON `{ contentType, size }`. It returns `{ key, uploadUrl, method: "PUT", headers, expiresIn }`. Accepted types are PNG, JPEG, WebP, GIF and PDF, with a configured application limit of 10 MiB. URLs expire after five minutes. Downloads are private and owner-scoped through `GET /api/v1/files/download-url?key=...`.
+```text
+Browser /products -> PrivateFeature gets verified identity
+  -> ProductBoard (client) GET /api/products?page=1&limit=20
+  -> app/api/products/route.ts -> proxy -> Express /api/v1/products
+  -> backend routes/productRoutes.ts -> data/products.ts -> DynamoDB
+  -> Paginated<Product> -> React state -> ProductCard
+```
 
-1. Create Next.js `app/api/files/signed-url/route.ts` and `app/api/files/download-url/route.ts`, using the existing authenticated proxy. Keep these dynamic and URL-encode the key.
-2. Port the DealPakki DropzoneUploader/AdImage pattern into `UploadPicker.tsx`. Keep selected File objects in component state, validate type/size, show preview, and request a signed URL through Next.js. Example client sequence:
+The current Product shape is `id`, `userId`, `name`, `description`, `price` (integer minor units), `createdAt`. Confirm it in both `backend/src/models/products.ts` and `frontend/lib/types.ts`. Currency has not been chosen yet, so the UI explicitly labels amounts as minor units. The backend currently owns all product access by userId; public marketplace browsing and buying other users' listings are not available.
+
+### 5.2 Study the API layer first
+
+1. Open `frontend/app/api/products/route.ts`. `GET` forwards the query string so page and limit reach Express; `POST` forwards the original JSON body. There is no separate backend URL in client components.
+2. Open `frontend/app/api/products/[id]/route.ts`. It exports GET/PATCH/DELETE. In Next.js 16, context params are promises: `const { id } = await params;`. Use `encodeURIComponent(id)` when constructing the backend path.
+3. Open `frontend/lib/client-api.ts`. Import `api<T>()` in a client component; it adds JSON headers, preserves caller headers, handles a 204 empty response, parses JSON and throws API error messages. This is reused in TaskBoard and the marketplace feature components.
+4. Test with the frontend running and a provisioned products table. Sign in, open Network tools, and inspect `/api/products`. The response is `{ data, total, page, limit }`. A signed-out request should be unauthorized; use direct Express with a valid token when examining the backend separately.
 
 ```ts
-const signedResponse = await fetch("/api/files/signed-url", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ contentType: file.type, size: file.size }),
-});
-if (!signedResponse.ok) throw new Error("Unable to sign upload");
-const signed = await signedResponse.json();
-const uploaded = await fetch(signed.uploadUrl, {
-  method: "PUT",
-  headers: signed.headers,
-  body: file,
-});
-if (!uploaded.ok) throw new Error("Upload failed");
-// Retain signed.key for the authenticated attachment workflow.
+const result = await api<Paginated<Product>>("/api/products?page=1&limit=20");
 ```
 
-The browser sets Content-Length from the File/body. The signer binds type and length into the signature. Do not send the application bearer token to S3, or modify the signed URL. Use the private object key for metadata, then obtain a fresh download URL when displaying an authorized file. Backend signed URLs validate declared metadata; a production public marketplace should also verify uploaded contents, attach only verified owned objects and enforce a media retention policy. The existing products/blog models do not persist object attachment keys yet, so start with a standalone upload/download test page and add the attachment fields during a later product/blog backend extension.
+### 5.3 Study the list and cards
 
-3. Configure `UPLOADS_BUCKET`, `AWS_REGION` and optional `S3_ENDPOINT`. For host-run Floci use a browser-reachable S3 endpoint and the local `tasks-dev-uploads` bucket. Terraform provides the deployed bucket name and S3 permissions to Express, blocks public access, enables encryption and configures browser CORS. The AWS bucket policy enforces secure transport. S3 charges storage and request usage; consider a lifecycle policy when deciding retention.
-4. Show progress/loading, retry expired signing URLs by requesting a new key, and show a success state only after the PUT succeeds. Do not store the expiring upload URL as a permanent product image address.
-5. Add frontend upload tests with mocked `fetch`: successful signing and PUT, invalid file, expired URL, failed PUT, and owner-restricted downloads. Then perform an actual upload in Floci or an AWS test environment.
+1. `frontend/app/products/page.tsx` and `app/profile/manage-listings/page.tsx` render the same `PrivateFeature` + `ProductBoard`, demonstrating component reuse instead of two separate list implementations.
+2. `frontend/components/ProductListings/ProductBoard.tsx` is a client component. The `page` state triggers an effect with an AbortController. It starts in loading state, clears obsolete results/errors, loads the current page and cancels work when the page changes or component unmounts.
+3. Inspect the render branches: error with Retry, loading, empty and grid. The grid maps `result.data` to `ProductCard`, using `product.id` as the React key.
+4. `ProductCard.tsx` receives a typed Product prop. The link encodes the ID into `/products/[id]`. Previous and Next buttons use `page` and `result.total`, so the last page cannot be exceeded.
+5. Learning exercise: change page size to 5 in the request, inspect returned `limit`, verify Next/Previous and inspect how React rerenders the card grid. Restore the chosen page size after testing.
 
-Official reference: [S3 presigned uploads](https://docs.aws.amazon.com/AmazonS3/latest/userguide/PresignedUrlUploadObject.html) and [AWS SDK v3 signing options](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-s3-request-presigner/).
+### 5.4 Learn create, detail, edit and delete
 
-## 7. Step 6D — Blogs
+1. `/products/new` renders `components/ProductPage/ProductForm.tsx` without a product prop. Form state captures `name`, `description`, and `price`. The submit handler validates that price is a non-negative integer and calls POST `/api/products`.
+2. Inspect the request body. It contains only editable product attributes. Express supplies owner, ID and timestamps. On success the component navigates to `/products/{id}`. The button is disabled while saving; failed requests surface backend validation errors.
+3. `/products/[id]/page.tsx` is a Server Component that awaits the route params and passes the ID to `components/ProductPage/index.tsx` (client detail loader). The loader GETs the item and renders the same ProductForm with the returned product, demonstrating shared create/edit UI.
+4. When a product prop exists, ProductForm initializes fields and uses PATCH. It displays save success. Delete asks for confirmation, calls DELETE, handles HTTP 204 and routes back to the product list. If the ID is missing or belongs to another owner, display the backend's 404 error safely.
+5. Learning exercise: add an allowed UI field only after changing backend model, validator, route mapping, data layer, and frontend type. Do not copy unsupported category or picture fields into the POST payload and assume persistence.
 
-1. Add `app/api/blogs/route.ts` (GET, POST), `app/api/blogs/[id]/route.ts` (GET, PATCH, DELETE), and `app/blogs/page.tsx` plus a detail/edit page. Use `backendFetch` for first render and `proxy` for JSON CRUD.
-2. Define `BlogBoard` or a list/editor split similar to TaskBoard. Submit title, content, optional summary and category. Use the authorId returned by Express for display. It comes from the authenticated user. Display text safely (React text nodes) and avoid rendering arbitrary HTML directly.
-3. GET supports `q`, `category`, `sortDate`, `page`, `limit`. Use query string parameters and `Paginated<Blog>`. The API returns only the caller's blogs. A public blog needs publication rules and a public read API. DealPakki does not supply a complete blog UI; use the existing task/product component patterns.
-4. Test creation, editor validation, searchable text/category, date sorting, pagination, missing ID and other-author access. Add image attachments only after an owned `imageKeys`/attachment contract exists.
+### 5.5 DealPakki product mapping and future catalogue decisions
 
-## 8. Step 6E — Orders
+| Old field | Current field or decision |
+|---|---|
+| `_id`, `title`, `postedByUser`, `dateAdded` | Map to `id`, `name`, `userId`, `createdAt`. |
+| `price` | Integer minor units. Choose currency before displaying currency symbols or checkout. |
+| `s3_url` | Private S3 upload now exists; persisted product attachment keys do not. |
+| `mainCategory`, `subCategory`, `place`, `exchange`, `featured`, `bids`, `comments`, `searchMeta` | Require actual backend model/access/authorization rules. |
+| `/products/all/5` | `/api/products?page=1&limit=5` (private list), response is paginated. |
+| `/products/id/:id` | `/api/products/:id` for data, `/products/:id` for the page. |
+| Legacy public category/search endpoints | Pending public catalogue design. |
 
-1. Create Next.js routes `app/api/orders/route.ts` for GET/POST, `app/api/orders/[id]/route.ts` for GET and `app/api/orders/[id]/cancel/route.ts` for POST. Copy query/body forwarding from the task routes. The POST requires an `Idempotency-Key` header. The existing `proxy` accepts a `RequestInit`; pass this specific inbound header to the backend without forwarding arbitrary browser headers.
+Public marketplace expansion: decide currency and country, published/draft listing status, seller profile access, categories/location, media attachments, stock/availability and listing moderation. Add a public catalogue read API with suitable DynamoDB access patterns (indexes or purpose-built search), and retain protected seller CRUD. Then connect `components/ProductListings/index.tsx` (homepage), category pages and navbar search to that public API. The current homepage intentionally displays catalogue status rather than fake products. Existing private order creation uses a user's own products; production buyer/seller orders require public catalogue access and inventory rules. This is the next major domain decision after the supported private MVP.
 
-```ts
-export async function POST(req: NextRequest) {
-  const key = req.headers.get("Idempotency-Key");
-  if (!key) return NextResponse.json({ message: "Idempotency-Key required" }, { status: 400 });
-  return proxy("/api/v1/orders", {
-    method: "POST",
-    headers: { "Idempotency-Key": key },
-    body: await req.text(),
-  });
-}
-```
+Acceptance exercises: create, list, view, edit, delete, pagination, invalid price, retry after error and cross-user 404. ProductForm has an automated test for its create payload and navigation; use a real test user to verify storage.
+## 6. Step 6C — File upload and media preview (implemented standalone)
 
-Import NextRequest, NextResponse and proxy from their existing modules. Generate a UUID for each new intended order using `crypto.randomUUID()` and retain it across retries. Submit `{ productId, quantity }`. Express determines unit price and total from the stored product, captures the price snapshot and returns status pending. Reusing the same key with the same product and quantity returns the existing order; a conflicting request returns 409. Never submit the browser's calculated total as authoritative.
+### 6.1 Understand the three network operations
 
-2. Create `app/orders/page.tsx` and `OrderBoard.tsx`, then `app/orders/[id]/page.tsx`. Display the stored unit price, quantity, total and status. Reuse DealPakki's ProfilePage/Listing row layout for order history. DealPakki's static bids view is a different business feature; do not map bids to orders.
-3. For pending orders, supply the cancel button using the cancellation endpoint. Refresh the order state after responses. The current backend allows orders for the caller's own products as a private development workflow; real buyer checkout requires public product listing access, seller separation and inventory/availability rules.
-4. Until payments are implemented, display pending order state and omit payment-success UI. Do not equate creating an order with collecting payment.
+1. Open `/files` (protected by PrivateFeature) and `components/UploadPicker.tsx`. It stores the chosen File in React state, validates supported MIME types and the 10 MiB application limit, and calls the Next.js signing handler.
+2. Inspect `app/api/files/signed-url/route.ts` and `backend/src/routes/fileRoute.ts`. POST `/api/files/signed-url` accepts `{ contentType, size }`; Express constructs an owner-scoped object key and signs an S3 PUT for five minutes. It returns `{ key, uploadUrl, method, headers, expiresIn }`.
+3. The browser performs a separate PUT to the returned URL with the raw File and required headers. It does not forward the Cognito token to storage. The browser sets Content-Length from the file body. A successful signing response does not imply upload success; the UI sets its success state only after the actual PUT succeeds.
+4. The component retains `key`, which represents the durable object identity. To retrieve a private file it calls `/api/files/download-url?key=...`, with URL-encoded key. The backend checks the owner prefix and signs a GET. The UI displays an expiring download link. Do not persist the signed URL itself.
 
-Acceptance checks: valid order calculated from server price, repeated request same order, conflicting key produces 409, another user's order not found, cancel pending order and refresh persisted state.
+### 6.2 Learning steps and integration
 
-## 9. Step 6F — Persistent chat and Socket.IO
+- Check `lib/types.ts` for SignedUpload/SignedDownload. Use Network tools to see the signing POST, S3 PUT and download signing GET. Examine error handling for rejected MIME/size or unavailable bucket.
+- Set local `UPLOADS_BUCKET=tasks-dev-uploads` and a browser-reachable S3/Floci endpoint. The deployed bucket name comes from Terraform. `infra/storage.tf` defines private bucket, encryption, CORS and HTTPS policy for AWS, and `infra/iam.tf` grants limited access to the backend. Apply to a test environment before an actual PUT. Storage and requests can incur usage charges.
+- Exercise one PNG upload and download, expired URL, disallowed file type, oversize file and another user's key. The backend offline tests verified signing using test credentials, without uploading bytes. The browser workflow needs live storage.
+- Next design product/blog attachment metadata (for example an array of owner-scoped object keys with limits). Verify file existence/metadata and content before publishing, add orphan cleanup and retention policy, and expose media only when the listing is authorized/public. `ProductForm` intentionally has no image attachment field yet. Adapt DealPakki's AdImage multi-step component when that contract is available.
 
-### API contract and authentication
+Reference: [S3 presigned uploads](https://docs.aws.amazon.com/AmazonS3/latest/userguide/PresignedUrlUploadObject.html).
 
-The backend now provides:
+## 7. Step 6D — Blogs (implemented private MVP)
 
-| Method or socket event | Endpoint or payload | Result |
-|---|---|---|
-| GET | `/api/v1/chat/conversations` | `{ data: [{ peerId, lastMessage }] }` |
-| GET | `/api/v1/chat/conversations/:peerId/messages?limit=50&before=...` | `{ data: ChatMessage[], nextCursor: string or null }`, chronological within one page |
-| Socket connection | `/api/v1/chat/socket.io`, WebSocket transport | Cognito ID token verification and expires with token |
-| Client event `private_chat` | `{ to_user: peerId, message: text }` | Acknowledgement `{ message: ChatMessage }` or `{ error: string }` |
-| Server event `private_chat` | Persisted ChatMessage | Delivered to connected participants on the same backend instance |
+1. Open `app/blogs/page.tsx`, `app/blogs/new/page.tsx`, `app/blogs/[id]/page.tsx`. These pages use PrivateFeature and the components exported from `components/BlogBoard.tsx`.
+2. Follow `BlogBoard` state for `q`, category, `sortDate` and page. Changing a filter resets the page. The effect constructs URLSearchParams, sends GET `/api/blogs`, reads pagination data and aborts stale requests. React shows loading/error/empty states and maps Blog cards with stable IDs.
+3. Inspect `BlogForm`. The create POST accepts title, content, category and summary. The edit form uses PATCH and sends the same permitted attributes. Backend derives authorId and timestamp fields. DELETE is available with confirmation and redirects to the list on success.
+4. `BlogDetail` loads an individual record through `/api/blogs/:id`; it passes the Blog to BlogForm. Text is rendered safely using React fields, without arbitrary HTML rendering. Public publication and rich-text rendering require separate policy and content sanitization decisions.
+5. Exercise create, category/search filter, sort date, pagination, view/edit, delete, required title/content and ownership filtering. The current DynamoDB access pattern is private author-scoped. Public blog visibility, image attachments and global search are pending.
 
-DynamoDB stores two copies of each message atomically, one per participant. History queries use the current verified user partition and the selected peer, so a client cannot query messages between two other accounts. This initial design assumes direct user-to-user conversations with a known Cognito subject; finding other users or restricting conversation initiation to marketplace transactions requires a future directory/membership policy. Conversation summaries currently group the caller's message records; at scale use a separate summary/index design. Multiple ECS instances share persistent history, but immediate socket delivery across instances needs a distributed Socket.IO adapter. Periodic history refresh is the initial cross-instance fallback.
+## 8. Step 6E — Orders (implemented private pending/cancelled workflow)
 
-### Implementation steps
+1. Open `app/orders/page.tsx`, `/orders/new`, `/orders/[id]` and `components/OrderBoard.tsx`. The list component fetches paginated orders through `/api/orders` and shows stored amount and status. Follow page state, loading and `OrderDetail` link.
+2. `OrderForm` loads the verified user's products across pages via `/api/products`, provides a product selector and quantity input, validates a positive integer and sends POST `/api/orders`. The request contains productId and quantity only. The server looks up its price and computes unitPrice/totalPrice; the browser cannot determine the payable amount.
+3. Inspect the `useRef` holding the Idempotency-Key. Generate `crypto.randomUUID()` once per intended order and reuse it across retries. Product or quantity changes reset the key. `app/api/orders/route.ts` forwards this specific header. A repeated matching request returns the existing order; reusing the key for a different product or quantity returns 409. This is why a stable key is important when network responses are lost.
+4. `OrderDetail` fetches the stored order using `/api/orders/:id`, displays the immutable unit price and total and exposes cancel for pending orders. POST `/api/orders/:id/cancel` triggers a conditional backend transition; it returns the updated state. It does not initiate a payment.
+5. Test creation, quantity validation, retry with same header, conflicting key, other-user 404, pending cancellation, refresh. The private exercise permits the user's own products. A real marketplace requires buyer/seller access, public product discovery, currency, stock checks, shipping, refund and cancellation rules. Paid status is deliberately unavailable until payment integration.
 
-1. Add the two Next.js GET proxies under `app/api/chat/conversations/route.ts` and `app/api/chat/conversations/[peerId]/messages/route.ts`. Forward the `limit` and encoded `before` query string. Use the authenticated server helper for initial chat data.
-2. Copy/adapt DealPakki ChatList and BuyerEntry for real conversations. Replace BuyerListData with the response from `/api/chat/conversations`. Add selection and loading, empty and error states. Display peer ID until a verified public display-name contract exists.
-3. Create the functional ChatWindow from the reference placeholder. When a peer is selected, fetch their latest messages. Keep older pages accessible via nextCursor, prepend older messages and deduplicate by message ID. Render sender/receiver based on verified own user ID, not on email or user input. Display timestamps and text.
-4. Install `socket.io-client` in the frontend only when implementing this component. Socket.IO uses a direct WebSocket path and ordinary JSON proxies continue to use Next.js. The hosted app's existing ALB forwards `/api/v1/*` to Express, so the socket can connect directly on the app origin. Local development uses port 3000. Use a public origin only for the socket; `BACKEND_URL` remains the private server-side HTTP endpoint for normal proxies.
+## 9. Step 6F — Persistent chat (implemented basic direct messaging)
 
-```ts
-import { io } from "socket.io-client";
+### 9.1 Learn the server and client connection
 
-// Local development: NEXT_PUBLIC_CHAT_ORIGIN=http://localhost:3000.
-// Deployed app: omit the variable and use window.location.origin.
-const socket = io(process.env.NEXT_PUBLIC_CHAT_ORIGIN || window.location.origin, {
-  path: "/api/v1/chat/socket.io",
-  transports: ["websocket"],
-  withCredentials: true,
-});
-```
+1. Open `app/chat/page.tsx` or `app/chat/[peerId]/page.tsx`. These obtain the verified Cognito user via `getCurrentUser()` and render `components/ChatContainer/ChatBoard.tsx` under PrivateFeature. The peer selector accepts another known account ID (the user profile displays its verified ID). Discovery and seller name lookup are pending.
+2. History uses JSON GET proxies: `/api/chat/conversations` lists peers and latest messages; `/api/chat/conversations/:peerId/messages?limit=50&before=...` returns chronological messages in one page and a cursor for older messages. Express queries only the verified caller's partition. The Board fetches initial history, merges by message ID and sorts by timestamp, loads older pages and aborts stale history requests when switching peers.
+3. The `socket.io-client` dependency opens a WebSocket-only connection using path `/api/v1/chat/socket.io`, `withCredentials: true`, and `NEXT_PUBLIC_CHAT_ORIGIN=http://localhost:3000` for local browser development. For ECS, the public app origin routes this path through the ALB to Express; the Docker build omits local `.env`, so the client falls back to `window.location.origin`. Browser cookies travel on the same host and Socket.IO verifies the Cognito ID token from the handshake. Express enforces allowed Origin and token expiry. Keep localhost consistent between both services.
+4. Study the `useEffect` which manages socket connection/disconnection, subscriptions, timers and cleanup. It keeps a socket ref so send can check connectivity, and a peer ref so incoming messages affect only the selected conversation. A persisted `private_chat` event contains verified senderId, receiverId, message, timestamp and ID. It updates the conversation preview and merges into history without duplicate rows.
+5. Send uses `socket.timeout(5000).emitWithAck("private_chat", { to_user, message })`. The server writes both participant copies atomically before delivery and acknowledgement. The UI shows sending/disconnected/error states, rejects blank or oversized input and does not send an arbitrary sender identity. If the acknowledgement times out, reconcile history before retrying because the server may have persisted the original message.
+6. Refresh history and conversation summaries every ten seconds, on focus and after reconnect. This catches up messages written through other ECS tasks, while immediate socket events are available to participants connected to the same task. Real-time cross-instance delivery needs a distributed Socket.IO adapter (for example Redis with appropriate infrastructure), and the current conversation summary query should be replaced with a dedicated summary/index for large histories.
 
-Create this connection only in a client component/effect after verified login. The HttpOnly `tasks_id_token` cookie is included by the browser for the same host; Express reads and verifies it on handshake. For local testing, use localhost consistently for frontend and backend, so host-scoped cookie delivery works. The backend checks the Origin against CORS_ORIGIN. Nonbrowser test clients may pass an explicit ID token in Socket.IO auth. The browser does not need to read or copy the HttpOnly cookie. Register event handlers once, disconnect them on unmount/signout, and handle expired token by returning to sign-in. If connecting to a separate API hostname use a deliberate secure authentication design; the application-origin ALB path avoids cross-domain cookie issues.
+### 9.2 Learning and integration tests
 
-5. In ChatWindow send messages via `socket.timeout(5000).emitWithAck("private_chat", { to_user: peerId, message: text })`. Show sending state, handle the acknowledgement and deduplicate against the emitted persisted message. Never send `from_user` to establish identity. Disable send while disconnected and show error/retry when persistence fails. A timed-out message may have been stored; reconcile history before retrying instead of inserting a duplicate locally.
-6. Refresh history and conversation summaries on reconnection, window focus and periodically while chat is open. This also discovers messages sent through other ECS instances until an adapter is introduced. WebSocket-only transport avoids long-polling routing/stickiness dependencies. For instant cross-instance delivery plan a Redis-compatible Socket.IO adapter and ECS networking, then run a two-instance test.
-7. Complete the reference page by mounting ChatList, ChatWindow and optional ChatterInfo together. Add a link from an authorized product seller view only once a public seller/catalog contract is available. The chat backend currently allows direct messaging to a known subject.
+Open two browser profiles with different test users, copy each verified account ID, start a conversation, send messages, load older history, refresh and reconnect. Verify that neither user can see unrelated conversations. Expire the token and re-sign-in. Backend tests already cover local sockets with mocked AWS. Real frontend chat requires a provisioned `CHAT_TABLE`, Cognito and both services running. No public user directory, contact permissions, marketplace seller display names, abuse reporting or moderation is implemented. Decide these before enabling open public messaging.
 
-Acceptance checks: two browser sessions, connect with valid tokens; missing/invalid token is rejected; send a message and observe it at both participants; refresh and see history; other conversation access cannot reveal unrelated messages; disconnect/reconnect; token expiry; two ECS tasks with periodic history catch-up. Offline tests already exercise real sockets with mocked verification and DynamoDB writes.
+References: [Socket.IO middleware](https://socket.io/docs/v4/middlewares), [rooms](https://socket.io/docs/v4/rooms/).
 
-Official reference: [Socket.IO middleware](https://socket.io/docs/v4/middlewares) and [rooms](https://socket.io/docs/v4/rooms/).
+## 10. Step 6G — Payments (pending decision and implementation)
 
-## 10. Step 6G — Payments testing and implementation plan
+The order screens support pending and cancelled orders. A payment API, Stripe integration and checkout UI are not implemented; the existing `backend/src/models/payments.ts` is a type-only starting point. The reference DealPakki frontend also does not contain a complete payment workflow.
 
-**Can payments be tested without integration? Yes, at the unit and mocked API levels.** You can test order price calculation, payment state transitions, failed/successful responses, duplicate request and webhook handling without a payment account or real money. There is currently only a `backend/src/models/payments.ts` model file, so a payment service/route and a provider interface or mockable SDK dependency must be written before meaningful payment tests can run. No Stripe implementation was added in this review.
+Learning sequence:
 
-Recommended sequence:
+1. Decide currency, payment methods, refund and cancellation rules, inventory and whether the business receives funds for third-party sellers. For marketplace payments, decide seller onboarding and payout design before selecting an integration.
+2. Build an Express payment service that accepts an authenticated user's order ID and derives amount/currency from the stored order. Design payment and order states (`payment_pending`, `paid`, `failed`, refunded as appropriate), conditional transitions, payment records and backend IAM/config.
+3. Define a mockable provider interface for creating sessions/payment intents. Unit-test success, failure, ownership, amounts and repeated requests with a fake provider before contacting Stripe. Never enable a mock-success endpoint as a live payment path.
+4. Add a raw-body webhook route before Express JSON parsing. Verify signature, provider payment/amount/currency and order ID, deduplicate event IDs atomically, and enforce correct order transition. Test valid/invalid synthetic signed events, duplicate events and mismatches locally.
+5. Then use Stripe test environment/test keys and Stripe CLI forwarding to test the actual provider integration without charging real money. Keep secrets server-side. Verify declined, completed, cancelled and duplicate webhook flows. Check payment state from the backend after returning to the UI; a success page does not itself prove payment.
+6. Only once the backend contract exists, add Next.js initiation/status proxies and a suitable Stripe checkout UI. Update OrderDetail with payment actions and server-confirmed payment state. The current pending workflow is intentionally separate.
 
-1. Decide currency, payment methods, refund and cancellation rules. For a marketplace receiving money for other sellers, decide the seller onboarding/payout model before live checkout. Current order model is a private exercise with pending/cancelled status.
-2. Build an Express payment service that accepts an authenticated user's order ID and derives the amount/currency from stored order information. Extend the order state machine (for example payment_pending, paid, failed) and restrict transitions. Create `data/payments.ts`, a payment table or verified transaction record and necessary IAM/config as part of this design.
-3. Use a narrow mockable provider interface for creating payment sessions/intents, and mock provider results in Vitest. Add tests for owner checks, correct amount/currency, replay, failures and mismatched or out-of-order events. A deterministic fake provider can return fixture results during a test without contacting Stripe. Do not expose a mock-success endpoint as a live payment path.
-4. Implement a webhook route accepting the raw request body before Express JSON parsing. Verify the provider signature, deduplicate event IDs, confirm order/payment ID and amount/currency, and conditionally transition persisted state. Unit-test valid/invalid synthetic signed events and replay handling without real money.
-5. For actual integration testing use Stripe's test environment and test credentials, with the Stripe CLI forwarding test webhooks to the local backend. This requires a Stripe test account and network connectivity but does not charge real money. Keep provider secrets in the backend environment or deployment secret references; never in frontend code. Verify success, decline, cancellation, duplicate webhooks and order status by reading the backend after the payment UI returns.
-6. Only after the backend contract and tests exist, add Next.js payment initiation/status proxies and checkout UI using the selected Stripe-supported UI. A success URL or browser callback alone cannot establish that an order was paid. DealPakki's frontend has no complete checkout workflow to port.
+References: [Stripe testing](https://docs.stripe.com/testing), [webhook signature verification](https://docs.stripe.com/webhooks/signature).
 
-Official references: [Stripe testing](https://docs.stripe.com/testing), [webhook verification](https://docs.stripe.com/webhooks/signature), and [testing webhooks locally](https://docs.stripe.com/stripe-cli/use-cli).
+## 11. Run, verify and continue learning
 
-## 11. Implementation order and verification checklist
-
-| Phase | Deliverable | Completion check |
-|---|---|---|
-| 1 | Authentication and shared navigation | Verified profile on refresh, sign-out, expired token handling, existing task UI still works. |
-| 2 | Private products list/detail/forms | All CRUD works through Next.js proxy, validated backend fields, ownership isolation. |
-| 3 | Standalone upload/download | S3 signing tested, actual PUT/download works in test environment, keys stored only with supported records. |
-| 4 | Blogs | CRUD, search/category/date filtering, pagination and author checks. |
-| 5 | Orders | Calculated totals, repeat-safe creation, cancellation and ownership. |
-| 6 | Chat | Two users can exchange and reload messages, connection errors handled. Cross-instance history refresh tested. |
-| 7 | Marketplace catalog expansion | Public browse, filters, seller/profile and media access are explicitly implemented before copying public listing behavior. |
-| 8 | Payments | Mocked API tests then Stripe test integration, verified webhook state and checkout UI. |
-
-For each completed phase, run from the target frontend directory:
+Local launch: VS Code **Full stack (F5)** starts Next.js on 4306 and Express on 3000. Alternatively use `npm run dev` in separate `frontend` and `backend` terminals. Frontend development commands:
 
 ```powershell
+cd frontend
 npm ci
 npm test
+npx tsc --noEmit
 npm run build
 npm run dev
 ```
 
-Run backend `npm run build` and `npm test` when making any supporting API changes. The current backend suite passed 13 tests, including local file-signing and local Socket.IO verification. Terraform validation passed. Apply infrastructure only in the intended environment when ready for actual service testing, then use a dedicated test user or test accounts. The new S3 bucket and chat DynamoDB table require provisioning. No infrastructure was applied during this implementation.
+Stop the running dev server before a production build if needed. Test a new feature with Network tools and the Express terminal. Reading a page and fetching its data are separate requests, and protected writes need a same-origin cookie-based Next.js request. Do not put secrets in `NEXT_PUBLIC_*` variables. Provision the intended development infrastructure tables and S3 bucket before authenticated CRUD/uploads; Terraform plan and validation precede deployment. Cognito IDs, local endpoint, frontend `BACKEND_URL`, `APP_ORIGIN` and `NEXT_PUBLIC_CHAT_ORIGIN` must align with the environment. The latter is a local public origin override; deployment uses the app origin through ALB. Never copy the reference project's Firebase credentials to the target.
 
-### Reference files in the target project
+| Exercise order | Feature | Implementation status | Next test / decision |
+|---|---|---|---|
+| 1 | Authentication/navigation and footer | Implemented | Test full real Cognito session lifecycle and short/long pages. |
+| 2 | Products | Implemented private CRUD | Run actual create/read/edit/delete, understand shared form and paginated list. Decide catalogue schema and currency. |
+| 3 | Files | Implemented standalone | Provision/test storage, then attach authorized keys to products/blogs. |
+| 4 | Blogs | Implemented private CRUD | Verify search/filter, ownership and safe content; decide public blog publication. |
+| 5 | Orders | Implemented private order/cancel | Verify idempotency, snapshot price and access; decide buyer/seller/inventory model. |
+| 6 | Chat | Implemented basic messaging/history | Two authenticated users, refresh and reconnect; decide discovery and cross-instance instant delivery. |
+| 7 | Marketplace catalog expansion | Pending backend design | Public listings, categories/search, seller display, location, ratings, comments, media and exchange/bids. |
+| 8 | Payments and launch | Pending design and integration | Payment service/state/webhook/checkout, legal content, deployment and real integration testing. |
 
-- `backend/src/routes/fileRoute.ts` — signed upload and download routes.
-- `backend/src/routes/chatRoute.ts` — chat REST routes and Socket.IO handshake/events.
-- `backend/src/data/chat.ts` — persistent participant-scoped message data.
-- `backend/src/middleware/auth.ts` — shared Cognito ID-token verification.
-- `backend/src/filesChat.test.ts` — offline S3 signing and local socket tests.
-- `infra/storage.tf`, `infra/database.tf`, `infra/iam.tf`, `infra/ecs_backend.tf` — storage, chat table, backend role and runtime configuration.
+### Learning tip for each feature
 
-This is the revised frontend plan. Implementation of the React component migrations remains for the next phase; the files/chat changes in this turn are backend and infrastructure source changes.
+Start by reading the backend route and data module, then the matching Next.js `route.ts`, then the page and client component. Trace one request from input, React state, fetch, proxy, Express validation, DynamoDB command and response to React rerender. Change one small behavior and run the test/build before starting the next. The existing DealPakki reference files are there for comparison, so migrate their visual elements gradually into the working typed components rather than wholesale importing the legacy state and API logic.
 
-## Incremental storefront foundation
+### Local emulator deployment notes (December 2026)
 
-The current homepage now composes `components/HeroSection/index.tsx`, `components/BrowseCategories/index.tsx`, and `components/ProductListings/index.tsx`. `app/layout.tsx` provides the shared Navbar and Footer. The existing TaskBoard and Cognito form remain in `components/TasksBoard` and `components/LoginComponent`, with the working task screen at `/tasks`. The basic `/profile` page reuses the Cognito auth form and verifies signed-in identity using Express `/api/v1/users/me`.
+The debugger's `ResourceNotFoundException` errors were caused by missing product, blog, order and chat DynamoDB tables. The deployed local Tasks stack now provisions those tables, the private uploads bucket and the corresponding IAM/task environment variables. The Floci private discovery namespace is `tasks-dev.internal`; `backend.tasks-dev.internal:3000` avoids a conflicting older HTTP-only namespace. The deployed frontend uses the same server-side proxy flow as local development.
 
-The copied `categories/[id]`, `chat`, `product/[id]`, `profile/*` and `user-center/*` directories are correctly placed under `frontend/app` because they are browser pages. Use `frontend/app/api` only for `route.ts` HTTP handlers that forward data requests or perform server operations. Page routes and API routes may have similar but independent names, for example `/product/123` is a page while `/api/products/123` is a JSON proxy. Product detail pages now use `/products/[id]`, with their JSON proxy under `/api/products/[id]`.
-
-The 89 original copied files are staged with their relative paths under `frontend/reference/dealpakki`. They are excluded from active TypeScript checking and Docker builds until migrated. This preserves the source and avoids activating missing Firebase, Redux and obsolete API dependencies. To continue, compare the reference component to the active replacement, migrate the needed props/state/dependencies, and copy adapted code into the matching active `app` or `components` directory. The category/product/chat/profile subpages and legal pages currently provide explicit incremental placeholders where their feature is not connected. They do not call the old APIs.
-
-The verified authentication wiring and JSON proxy scaffolding are now in place. Continue Step 6B by implementing the private product listing, detail and create/edit UI using those proxies. The homepage catalogue will require the public marketplace access pattern described in Step 6B. No fake product records were added. Keep `/tasks` as the working development feature and verify it after each increment.
-## Corrected frontend routing foundation
-
-The active application matches the proposed structure. All browser pages use `app/.../page.tsx`, while JSON handlers use `app/api/.../route.ts`. The `/tasks` page and `/api/tasks` CRUD proxies are restored. Product details use `/products/[id]`, and the account API uses `/api/users/me`. The compatibility `/api/auth/me` route and the task/profile pages now verify identity through the Express user endpoint. The shared `lib/types.ts` contains the API contracts from this plan.
-
-The proxy handlers for products, blogs, orders, signed files and chat history are already implemented, including order idempotency-header forwarding. The corresponding feature pages are scaffolds; their actual React UI and data-loading behavior are intentionally the next implementation steps. Continue with Step 6B product listings, detail and creation UI, then proceed through the remaining feature phases. Keep the existing Task Manager available at `/tasks` and the DealPakki reference tree staged separately.
+The Floci HTTPS deployment enables `FILE_RELAY_ENABLED=true` and passes `UPLOADS_BUCKET` to Next.js. Its browser file URLs are rewritten to `/api/files/transfer`, which verifies the Cognito identity, exact emulator endpoint, bucket, owner-scoped key and signature metadata before forwarding the signed upload/download internally. The PUT checks same-origin, declared length and 10 MiB size; downloads are delivered as attachments. The relay is disabled for AWS and ordinary local debugger development, which retain direct signed S3 URLs. This avoids browser mixed-content and LAN DNS issues without changing the workstation certificate store.

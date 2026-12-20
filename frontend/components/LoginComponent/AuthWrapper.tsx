@@ -1,41 +1,36 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import AuthForm from "./AuthForm";
 
-export default function AuthWrapper({
-  userEmail,
-  children,
-}: {
-  userEmail: string | null;
-  children: React.ReactNode;
-}) {
+export default function AuthWrapper({ userEmail, children }: { userEmail: string | null; children: React.ReactNode }) {
   const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function handleSignOut() {
-    await fetch("/api/auth/signout", { method: "POST" });
-    router.refresh();
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/auth/signout", { method: "POST" });
+      if (!response.ok) throw new Error("Sign out failed. Please try again.");
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Sign out failed");
+    } finally {
+      setBusy(false);
+    }
   }
 
-  if (!userEmail) {
-    return <AuthForm onSuccess={() => router.refresh()} />;
-  }
-
+  if (!userEmail) return <AuthForm onSuccess={() => router.refresh()} />;
   return (
     <div>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "1rem",
-        }}
-      >
+      <div className="feature-toolbar">
         <span className="muted">Signed in as {userEmail}</span>
-        <button type="button" onClick={handleSignOut}>
-          Sign Out
-        </button>
+        <button type="button" onClick={handleSignOut} disabled={busy}>{busy ? "Signing out..." : "Sign Out"}</button>
       </div>
+      {error && <p className="error" role="alert">{error}</p>}
       {children}
     </div>
   );

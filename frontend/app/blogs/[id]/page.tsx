@@ -1,5 +1,3 @@
-import FeaturePage from "@/components/FeaturePage";
-
-export default function BlogPage() {
-  return <FeaturePage title="Blog details"><p>The blog detail view will be implemented during Step 6D.</p></FeaturePage>;
-}
+import PrivateFeature from "@/components/PrivateFeature";
+import { BlogDetail } from "@/components/BlogBoard";
+export default async function BlogPage({ params }: { params: Promise<{ id: string }> }) { const { id } = await params; return <PrivateFeature title="Blog details"><BlogDetail key={id} id={id} /></PrivateFeature>; }

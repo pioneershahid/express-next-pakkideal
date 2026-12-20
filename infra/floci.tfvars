@@ -1,4 +1,4 @@
-backend_discovery_namespace = "tasks.internal"
+backend_discovery_namespace = "tasks-dev.internal"
 
 floci_backend = {
   endpoint        = "http://localhost.floci.io:4566"

@@ -2,25 +2,9 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import type { Task, TaskList } from "@/lib/types";
+import { api } from "@/lib/client-api";
 
 type Filter = "all" | "done" | "pending";
-
-// Chhota fetch wrapper: error message backend se nikalta hai.
-async function api<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
-  });
-
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    const detail = Array.isArray(body.errors) ? `: ${body.errors.join(", ")}` : "";
-    throw new Error((body.message ?? `Request failed (${res.status})`) + detail);
-  }
-
-  if (res.status === 204) return undefined as T;
-  return res.json() as Promise<T>;
-}
 
 export default function TaskBoard({
   initial,

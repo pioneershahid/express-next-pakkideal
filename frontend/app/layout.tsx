@@ -4,7 +4,7 @@ import Footer from "@/components/Footer";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "DealPakki Marketplace",
+  title: "PakkiDeal Marketplace",
   description: "Browse categories and manage your marketplace listings",
 };
 
@@ -13,7 +13,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <Navbar />
-        {children}
+        <div className="site-content">{children}</div>
         <Footer />
       </body>
     </html>

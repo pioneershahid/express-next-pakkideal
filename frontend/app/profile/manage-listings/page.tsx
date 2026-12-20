@@ -1,6 +1,4 @@
-import FeaturePage from "@/components/FeaturePage";
-import Link from "next/link";
+import PrivateFeature from "@/components/PrivateFeature";
+import ProductBoard from "@/components/ProductListings/ProductBoard";
 
-export default function ListingsPage() {
-  return <FeaturePage title="My listings"><p>Product management will be connected during the products frontend step.</p><Link href="/profile" className="market-text-link">My account</Link></FeaturePage>;
-}
+export default function ListingsPage() { return <PrivateFeature title="My listings"><ProductBoard /></PrivateFeature>; }

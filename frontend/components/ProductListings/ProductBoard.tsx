@@ -1,0 +1,31 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import type { Paginated, Product } from "@/lib/types";
+import { api } from "@/lib/client-api";
+import ProductCard from "./ProductCard";
+
+export default function ProductBoard() {
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState<Paginated<Product> | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setResult(null);
+    setError(null);
+    api<Paginated<Product>>(`/api/products?page=${page}&limit=20`, { signal: controller.signal })
+      .then(setResult).catch((e) => { if (!controller.signal.aborted) setError(e.message); });
+    return () => controller.abort();
+  }, [page, retry]);
+  return (
+    <section>
+      <div className="feature-toolbar"><h2>My products</h2><Link className="market-action" href="/products/new">Create product</Link></div>
+      {error && <div className="error" role="alert">{error} <button onClick={() => setRetry((value) => value + 1)}>Retry</button></div>}
+      {!result && !error && <p>Loading products...</p>}
+      {result && (result.data.length === 0 ? <p className="market-empty">No products on this page.</p> : <div className="feature-grid">{result.data.map((product) => <ProductCard key={product.id} product={product} />)}</div>)}
+      {result && <div className="feature-pagination"><button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page} · {result.total} products</span><button disabled={page * result.limit >= result.total} onClick={() => setPage(page + 1)}>Next</button></div>}
+    </section>
+  );
+}

@@ -1,9 +1,12 @@
+import { rejectCrossOrigin } from "@/lib/request-origin";
 import { NextRequest, NextResponse } from "next/server";
 import { InitiateAuthCommand } from "@aws-sdk/client-cognito-identity-provider";
 import { cognitoClient, COGNITO_CLIENT_ID } from "@/lib/cognito";
 import { AUTH_COOKIE_NAME } from "@/lib/backend";
 
 export async function POST(req: NextRequest) {
+  const rejected = rejectCrossOrigin(req.headers);
+  if (rejected) return rejected;
   try {
     const { email, password } = await req.json();
     if (!email || !password) {

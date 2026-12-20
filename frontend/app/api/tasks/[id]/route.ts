@@ -3,26 +3,30 @@ import { proxy } from "@/lib/backend";
 
 export const dynamic = "force-dynamic";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(_req: NextRequest, { params }: Ctx) {
-  return proxy(`/api/v1/tasks/${encodeURIComponent(params.id)}`);
+  const { id } = await params;
+  return proxy(`/api/v1/tasks/${encodeURIComponent(id)}`);
 }
 
 export async function PUT(req: NextRequest, { params }: Ctx) {
-  return proxy(`/api/v1/tasks/${encodeURIComponent(params.id)}`, {
+  const { id } = await params;
+  return proxy(`/api/v1/tasks/${encodeURIComponent(id)}`, {
     method: "PUT",
     body: await req.text(),
   });
 }
 
 export async function PATCH(req: NextRequest, { params }: Ctx) {
-  return proxy(`/api/v1/tasks/${encodeURIComponent(params.id)}`, {
+  const { id } = await params;
+  return proxy(`/api/v1/tasks/${encodeURIComponent(id)}`, {
     method: "PATCH",
     body: await req.text(),
   });
 }
 
 export async function DELETE(_req: NextRequest, { params }: Ctx) {
-  return proxy(`/api/v1/tasks/${encodeURIComponent(params.id)}`, { method: "DELETE" });
+  const { id } = await params;
+  return proxy(`/api/v1/tasks/${encodeURIComponent(id)}`, { method: "DELETE" });
 }

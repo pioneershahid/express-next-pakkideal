@@ -1,5 +1,4 @@
-import FeaturePage from "@/components/FeaturePage";
+import PrivateFeature from "@/components/PrivateFeature";
+import ProductForm from "@/components/ProductPage/ProductForm";
 
-export default function NewProductPage() {
-  return <FeaturePage title="New product"><p>The product form will be implemented during Step 6B.</p></FeaturePage>;
-}
+export default function NewProductPage() { return <PrivateFeature title="New product"><ProductForm /></PrivateFeature>; }

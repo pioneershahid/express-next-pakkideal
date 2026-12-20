@@ -1,5 +1,3 @@
-import FeaturePage from "@/components/FeaturePage";
-
-export default function OrderPage() {
-  return <FeaturePage title="Order details"><p>The order detail view will be implemented during Step 6E.</p></FeaturePage>;
-}
+import PrivateFeature from "@/components/PrivateFeature";
+import { OrderDetail } from "@/components/OrderBoard";
+export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) { const { id } = await params; return <PrivateFeature title="Order details"><OrderDetail key={id} id={id} /></PrivateFeature>; }

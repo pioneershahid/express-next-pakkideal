@@ -297,7 +297,7 @@ During the incident, the first probe printed `SELF_SIGNED_CERT_IN_CHAIN`. The se
 
 ### Current fix on Floci and AWS
 
-Set `backend_discovery_namespace = "tasks.internal"` in the environment tfvars. Terraform registers Express with ECS service discovery and sets the Next.js task's `BACKEND_URL` to `http://backend.tasks.internal:3000`. Use the standard frontend image. Once deployed, run the first Node probe from the frontend task and expect HTTP 200. The one-off CA probe above applies to the earlier public HTTPS backend route.
+Set `backend_discovery_namespace = "tasks-dev.internal"` in the environment tfvars. Terraform registers Express with ECS service discovery and sets the Next.js task's `BACKEND_URL` to `http://backend.tasks-dev.internal:3000`. Use the standard frontend image. Once deployed, run the first Node probe from the frontend task and expect HTTP 200. The one-off CA probe above applies to the earlier public HTTPS backend route.
 
 
 ## How the earlier DNS and ALB diagnoses worked

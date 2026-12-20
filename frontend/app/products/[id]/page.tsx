@@ -1,5 +1,4 @@
-import FeaturePage from "@/components/FeaturePage";
+import PrivateFeature from "@/components/PrivateFeature";
+import ProductDetail from "@/components/ProductPage";
 
-export default function ProductPage() {
-  return <FeaturePage title="Product details"><p>The product detail view will be connected during the product API step.</p></FeaturePage>;
-}
+export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) { const { id } = await params; return <PrivateFeature title="Product details"><ProductDetail key={id} id={id} /></PrivateFeature>; }

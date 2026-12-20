@@ -13,7 +13,7 @@ Browser
   -> Next.js :4306
   -> BACKEND_URL
        Terraform default: https://api.example.com -> ALB API route
-       Floci tfvars:      http://backend.tasks.internal:3000 -> Cloud Map DNS
+       Floci tfvars:      http://backend.tasks-dev.internal:3000 -> Cloud Map DNS
   -> Express :3000
   -> DynamoDB
 ```
@@ -40,7 +40,7 @@ Diagram Cloud Map enabled request path dikhata hai. Cognito managed AWS service 
 
 ## Private service discovery
 
-- **Cloud Map private DNS** repo mein implemented option hai. ECS backend task IPs register karta hai aur frontend `backend.tasks.internal` resolve karta hai. 
+- **Cloud Map private DNS** repo mein implemented option hai. ECS backend task IPs register karta hai aur frontend `backend.tasks-dev.internal` resolve karta hai.
 
 - **ECS Service Connect** AWS par managed proxy aur short alias ka option hai. Dono ECS services ek namespace join karti hain. Backend ke named port mapping, misaal `backend-http`, ko Service Connect service mein reference karein. Frontend client ka `BACKEND_URL` alias par set karein, jaise `http://backend:3000`. Security group ko frontend se backend port allow karna hoga. Is repo ko Service Connect configuration add karni hogi. Floci ke actual data path ke liye Cloud Map DNS use karein. [AWS Service Connect configuration](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/create-service-connect.html) · [Floci ECS](https://floci.io/floci/services/ecs/)
 
