@@ -1,6 +1,6 @@
 # Terraform deployment
 
-[Project README](../README.md) | [Design decisions](../Design%20decision.md) | [Troubleshooting](troubleshooting.md)
+[Project README](../README.md) | [Architecture overview](../README.md#technology-and-architecture) | [Troubleshooting](troubleshooting.md)
 
 <a id="aws-terraform-deployment"></a>
 
@@ -10,8 +10,8 @@ AWS ke liye normal AWS credentials use karein aur Floci endpoint variables unset
 
 - Public ALB kam az kam do public subnets mein hota hai. Port `443` app aur API hostname ke ACM certificate se HTTPS serve karta hai. Port `80` HTTPS par redirect karta hai.
 - Next.js aur Express ECS Fargate services private subnets mein hoti hain. Service ports ka inbound access ALB security group se aata hai. Cloud Map enable ho to backend port par frontend task security group se bhi traffic allow hota hai.
-- Public Route 53 hosted zone mein app aur API ke A-alias records isi ALB ko point karte hain. HTTPS listener API hostname aur raw `/health`, `/tasks` aur `/tasks/*` paths Express ko forward karta hai.
-- Cognito user pool aur app client, DynamoDB task table, ECR repos, CloudWatch log groups, task aur execution IAM roles, NAT, aur S3 aur DynamoDB gateway endpoints stack ka hissa hain.
+- Public Route 53 hosted zone mein app aur API ke A-alias records isi ALB ko point karte hain. HTTPS listener API hostname aur raw `/health`, `/api/v1` aur `/api/v1/*` paths Express ko forward karta hai. Website ka `/tasks` page aur `/api/*` Next.js par jate hain; `/api/v1/*` Express ke liye reserved hai.
+- Cognito user pool aur app client, DynamoDB application tables, private S3 uploads bucket, ECR repos, CloudWatch log groups, task aur execution IAM roles, NAT, aur S3 aur DynamoDB gateway endpoints stack ka hissa hain.
 - Express ka `GET /health` health checks ke liye public hai. Task routes valid Cognito token mangte hain.
 
 ### Kya chahiye
@@ -101,7 +101,7 @@ Browser mein frontend URL kholein aur deployed Cognito pool ke user se sign in k
 
 Cloud Map private DNS deta hai. Floci mein Next.js ka `BACKEND_URL` `http://backend.tasks-dev.internal:3000` ho, frontend-to-Express call private HTTP par hoti hai.
 
-Floci ki `floci.tfvars` Cloud Map enable karti hai. Backend ECS tasks private DNS service mein register hote hain. Terraform us name ko frontend ke `BACKEND_URL` mein inject karta hai. Browser ka HTTPS aur public API alias ALB par rehte hain. AWS ke private routing alternatives aur selection ke liye [Design decisions](../Design%20decision.md#private-service-discovery) dekhein.
+Floci ki `floci.tfvars` Cloud Map enable karti hai. Backend ECS tasks private DNS service mein register hote hain. Terraform us name ko frontend ke `BACKEND_URL` mein inject karta hai. Browser ka HTTPS aur public API alias ALB par rehte hain. AWS ke private routing alternatives aur selection ke liye [Architecture overview](../README.md#technology-and-architecture) dekhein.
 
 <a id="floci-deployment"></a>
 
