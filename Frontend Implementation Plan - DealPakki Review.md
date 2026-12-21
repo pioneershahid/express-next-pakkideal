@@ -437,3 +437,76 @@ Read one function at a time, beginning with TasksPage, TaskBoard, client api, GE
 | Future implementation | Pending | Follow sections 12.1?12.3, then the payments steps in section 10. Run end-to-end feature acceptance tests after each increment. |
 
 Additional technical follow-up: replace in-memory list pagination with bounded DynamoDB cursor queries for large datasets; Tasks currently queries only one DynamoDB page. Review conditional task update/delete operations for concurrent deletion. Decide token refresh and account recovery UX, then test expired sessions and reconnect. Keep these changes in later increments with their corresponding feature tests.
+
+
+## 13. PakkiDeal marketplace roadmap ? all four phases (21 December 2026)
+
+This section supersedes the earlier catalogue placeholder and private-only marketplace assumptions. The learning goal is the full buyer/seller path: discover a published product, contact the seller, propose an amount, negotiate, accept, complete the deal, and review the other participant. Existing Tasks, blogs and standalone files remain accessible from My account. EUR is the initial currency; amounts are integer cents in DynamoDB. A deal is completed by buyer confirmation in this version. No money changes hands through PakkiDeal yet.
+
+### 13.1 Phase 1 ? MVP
+
+| Feature | Implementation status | Learning / acceptance step |
+|---|---|---|
+| Authentication | Signup, sign-in, sign-out and Cognito password recovery source implemented | Verify recovery email/code in the actual pool; expiry and refresh UX remain. |
+| Profile | Display name, private contact and location saved; seller listing link/dashboard | Verify across two users; public profile photo and full seller page remain. |
+| Product listings | Private CRUD, draft/published/expired and protected reserved/sold states | Existing products default to draft. Publish a new listing and check anonymous access. |
+| Photos | Multiple signed uploads (max eight), publication image streaming | Verify image content and upload/download against real S3/emulator; add image cleanup and previews. |
+| Categories, keyword search, filters and sorting | Public catalogue with status/date and status/price indexes, cursor pages, location text, condition and price range | Search a later page if a filtered page is empty. Nearby radius/geocoding and dedicated search service remain. |
+| Bidding | Persisted buyer/seller copies, versioned make/counter/accept/reject/cancel/complete actions | Test concurrent acceptance on one listing; exactly one offer reserves it. |
+| Socket.IO chat | Existing direct chat linked from published listing; block checks on sending | Verify two browsers, reconnect, expiry and blocked message. |
+| Listing status | Draft, available, reserved, sold, expired (manual expiry) | Accept reserves atomically; buyer confirmation marks sold; cancellation releases reservation. Automated expiration remains. |
+
+**Learning sequence**
+
+1. Read backend/src/models/products.ts and data/products.ts. Understand why the original owner/product composite key is retained and reserved/sold products reject owner edits. Look at infra/database.tf for the two global secondary indexes keyed by listing status and sorted by date/price.
+2. Read backend/src/routes/catalogueRoutes.ts. The public route queries only available entries, re-reads base records consistently to avoid exposing recently withdrawn listings, selects public fields and returns an opaque cursor. The public image handler checks the available product and attached key before streaming bytes. The browser never receives an S3 credential.
+3. Read frontend/components/ProductPage/ProductForm.tsx. Select category, condition, location and status. Prices entered in EUR become cents. Each selected file requests a signed URL, uploads bytes and attaches its key when saving. The file relay remains available in the local emulator.
+4. Open the storefront and inspect /api/catalogue requests. Compare the query to the Express route. Test newest/oldest and price indexes, filters and pagination. Open a listing to view details, contact the seller, save it and make an offer.
+5. Read backend/src/models/marketplace.ts and data/marketplace.ts. The marketplace table stores each offer under both participants. The transaction verifies the listing is available when creating an offer; the version condition prevents stale writes. Acceptance reserves the product in that same transaction; completion confirms sold. A different user cannot read a participant's records.
+6. Read frontend/components/OfferBoard.tsx and corresponding Next.js API handlers. React renders the available actions from the offer state; Express enforces the real rules. Use two test accounts for buyer and seller. Make, counter, accept and complete an offer; reject an invalid turn, stale version and self-offer.
+
+### 13.2 Phase 2 ? Trust and engagement
+
+| Feature | Implementation status / remaining work |
+|---|---|
+| Favourites | Private wishlist save, list and remove implemented. |
+| Notifications | Persistent offer activity feed and polling implemented. Message notifications, unread counters, push/socket notification delivery remain. |
+| Ratings and reviews | Completed-deal reviews, one per participant, public seller reviews implemented. Add aggregate reputation, moderation and report tools. |
+| Reporting and blocking | Listing reports, private blocks and bid/chat creation checks implemented. Add block-aware profile discovery, report moderation policies and automated abuse controls. |
+| Admin dashboard | Cognito marketplace-admin group and role-protected report/dispute queue with review statuses implemented. Assign membership explicitly; test 403 for ordinary accounts. User management, takedown, appeal and audit trail are pending. |
+| Location | Text-based location filtering implemented. Geocoding, radius queries, privacy decisions and map UI remain. |
+
+Test review attempts before completing a deal, duplicated reviews and unauthorized admin requests. A report should enter the moderation queue; test separate moderator and ordinary accounts. Block a peer and verify new messages and offers fail. Check the account feed after another user counters.
+
+### 13.3 Phase 3 ? Monetization and advanced workflows
+
+| Feature | Status | Next implementation sequence |
+|---|---|---|
+| Payments | Pending real provider and checkout | Select marketplace payment provider and seller onboarding model; follow section 10. A completed offline deal does not indicate payment. |
+| Escrow | Pending regulated provider and business decision | Determine whether the provider can legally hold and release funds, dispute timelines and refunds; design signed webhook state transitions. |
+| Delivery | Pending carrier service and address model | Add private shipping addresses, shipment records, carrier reference and signed tracking webhooks. Test access for both deal participants. |
+| Disputes | Participant submission to moderator queue implemented | Add evidence, moderator resolution, appeal and payment adjustments only after payment model defined. |
+| Promoted listings | Pending payment and advertising policy | Define campaign duration, impressions, purchased visibility and expiry; mark sponsored placement clearly. |
+| Recommendations | Pending | Begin with category/location related listings, then optional consent-based browsing history and evaluation. |
+| Seller dashboard | Owned listing counts, offer counts, completed deal count and agreed value implemented | Record qualified views and conversion metrics; provide time-range and actual revenue only after payments exist. |
+
+Required dependencies: provider credentials/test account, supported marketplace payout model, currency and tax treatment, refund rules, shipping provider, and data retention decisions. Mock provider tests precede real provider integration. Do not equate an offline confirmed deal with payment settlement.
+
+### 13.4 Phase 4 ? Scaling and backend technical features
+
+| Feature | Current status and next action |
+|---|---|
+| JWT, ownership, role authorization | Implemented; verify every new endpoint and admin claim. |
+| Validation, errors, logging, CORS | Existing middleware plus listing/offer/report validation. Add structured correlation IDs and report moderation audit events. |
+| Rate limiting | Pending distributed per-account/IP and socket event limits; design Redis-backed enforcement and edge WAF. |
+| Pagination and indexing | Public listing cursor and two GSIs implemented; owner and offer list currently query all matching pages, migrate to cursor lists. |
+| Caching and advanced search | Pending Redis and search service. Benchmark workload before provision; invalidate on publication, reservation and sale. |
+| WebSockets | Existing persistent chat; distributed adapter and notification delivery pending. |
+| S3 | Private signed uploads and published image streaming implemented; add cleanup, image processing and cache invalidation. |
+| Health checks and infrastructure autoscaling | Existing ALB/ECS and Terraform task scaling; validate capacity and alarm policies under realistic loads. |
+| Automated tests | Existing tests plus marketplace authorization, catalogue and atomic transition regression cases. Add two-user end-to-end emulator tests, real S3 recovery and provider test integration. |
+| CI/CD | Existing rebuild/deploy workflow is manual; add CI tests/build and authorized environment deployment with rollback. |
+| Graceful shutdown | SIGINT/SIGTERM handling closes Socket.IO/HTTP server with bounded timeout. Test ECS drain and recovery. |
+| Background jobs | Pending listing expiry, abandoned image cleanup, notification outbox and payment reconciliation. Use idempotent jobs and conditional updates. |
+
+The code is source-implemented as indicated above. Production readiness requires all integration checks, moderation and provider decisions. Preserve the Tasks ALB routing correction in section 4.5.

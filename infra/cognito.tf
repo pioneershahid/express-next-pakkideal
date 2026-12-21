@@ -70,3 +70,10 @@ resource "aws_cognito_user_pool_client" "web" {
     "ALLOW_REFRESH_TOKEN_AUTH",
   ]
 }
+
+# Admin membership must be assigned explicitly by an authorized operator.
+resource "aws_cognito_user_group" "marketplace_admin" {
+  name         = "marketplace-admin"
+  user_pool_id = aws_cognito_user_pool.main.id
+  description  = "Marketplace report and dispute moderators"
+}

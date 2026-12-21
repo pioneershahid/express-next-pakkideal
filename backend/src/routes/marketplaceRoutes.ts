@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { Router } from "express";
 import { AuthenticatedRequest } from "../middleware/auth";
 import { asyncHandler } from "../middleware/asyncHandler";
-import { getProduct } from "../data/products";
+import { getProduct, listProducts } from "../data/products";
 import { makeOffer, getOffer, changeOffer, listRecords, putRecord, deleteRecord, getRecord, writeReview, blocked } from "../data/marketplace";
 const router = Router();
 const validId = (id: unknown): id is string => typeof id === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(id);
@@ -86,6 +86,35 @@ router.post("/reports", asyncHandler(async (req: AuthenticatedRequest, res) => {
   const { sellerId, productId, reason } = req.body ?? {};
   if (!validId(sellerId) || !validId(productId) || typeof reason !== "string" || !reason.trim() || reason.length > 1000) return res.status(400).json({ message: "Invalid report" });
   if (!await getProduct(sellerId, productId)) return res.status(404).json({ message: "Listing not found" });
-  const id = randomUUID(); await putRecord(req.user!.id, "report#" + id, { id, sellerId, productId, reason: reason.trim(), status: "open", createdAt: new Date().toISOString() }); res.status(201).json({ id });
+  const id = randomUUID(); await putRecord("moderation#reports", "report#" + id, { id, reporterId: req.user!.id, sellerId, productId, reason: reason.trim(), status: "open", createdAt: new Date().toISOString() }); res.status(201).json({ id });
+}));
+/** Compare the verified Cognito group membership before reading reports. */
+router.get("/admin/reports", asyncHandler(async (req: AuthenticatedRequest, res) => {
+  if (!req.user?.groups?.includes("marketplace-admin")) return res.status(403).json({ message: "Administrator role required" });
+  res.json({ data: await listRecords("moderation#reports", "report#") });
+}));
+router.patch("/admin/reports/:id", asyncHandler(async (req: AuthenticatedRequest, res) => {
+  if (!req.user?.groups?.includes("marketplace-admin")) return res.status(403).json({ message: "Administrator role required" });
+  const { status } = req.body ?? {}; if (!["open", "reviewed", "dismissed"].includes(status)) return res.status(400).json({ message: "Invalid report status" });
+  const key = "report#" + req.params.id; const record = await getRecord("moderation#reports", key); if (!record) return res.status(404).json({ message: "Report not found" });
+  const { userId: _owner, recordKey: _key, ...details } = record; await putRecord("moderation#reports", key, { ...details, status, reviewedBy: req.user.id, updatedAt: new Date().toISOString() }); res.json({ id: req.params.id, status });
+}));
+/** Derive seller analytics from the authoritative owned product and offer records. */
+router.get("/dashboard", asyncHandler(async (req: AuthenticatedRequest, res) => {
+  const userId = req.user!.id; const [listings, records] = await Promise.all([listProducts(userId), listRecords(userId, "offer#")]);
+  const offers = records.map(record => record.offer as import("../models/marketplace").Offer).filter(offer => offer.sellerId === userId);
+  res.json({ listings: listings.length, available: listings.filter(item => item.status === "available").length, reserved: listings.filter(item => item.status === "reserved").length, sold: listings.filter(item => item.status === "sold").length, pendingOffers: offers.filter(offer => offer.status === "pending").length, completedDeals: offers.filter(offer => offer.status === "completed").length, completedValue: offers.filter(offer => offer.status === "completed").reduce((sum, offer) => sum + offer.amount, 0) });
+}));
+/** Present persistent offer activity as an account feed; polling can recover updates after reconnect. */
+router.get("/notifications", asyncHandler(async (req: AuthenticatedRequest, res) => {
+  const records = await listRecords(req.user!.id, "offer#");
+  const data = records.map(record => record.offer as import("../models/marketplace").Offer).sort((a,b) => b.updatedAt.localeCompare(a.updatedAt)).map(offer => ({ id: offer.id, name: offer.productName, status: offer.status, updatedAt: offer.updatedAt })); res.json({ data });
+}));
+/** Store a dispute linked to a completed or accepted deal; only participants can submit it. */
+router.post("/offers/:id/dispute", asyncHandler(async (req: AuthenticatedRequest, res) => {
+  const { reason } = req.body ?? {}; const offer = await getOffer(req.user!.id, req.params.id);
+  if (!offer || !["accepted", "completed"].includes(offer.status)) return res.status(404).json({ message: "Deal not found" });
+  if (typeof reason !== "string" || !reason.trim() || reason.length > 2000) return res.status(400).json({ message: "Invalid dispute reason" });
+  const id = randomUUID(); await putRecord("moderation#reports", "report#" + id, { id, reporterId: req.user!.id, sellerId: offer.sellerId, productId: offer.productId, offerId: offer.id, reason: reason.trim(), status: "open", type: "dispute", createdAt: new Date().toISOString() }); res.status(201).json({ id });
 }));
 export default router;

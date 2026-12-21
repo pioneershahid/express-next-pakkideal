@@ -1,0 +1,8 @@
+"use client";
+import { useState,useEffect } from "react";
+import { api } from "@/lib/client-api";
+import Link from "next/link";
+type Summary={listings:number;available:number;reserved:number;sold:number;pendingOffers:number;completedDeals:number;completedValue:number};
+type Activity={id:string;name:string;status:string;updatedAt:string};
+/** Fetch seller totals and persistent offer activity from the authenticated account APIs. */
+export default function AccountActivity(){const [summary,setSummary]=useState<Summary|null>(null);const [activity,setActivity]=useState<Activity[]>([]);const [error,setError]=useState("");useEffect(()=>{const controller=new AbortController();async function refresh(){try{const [dashboard,feed]=await Promise.all([api<Summary>("/api/dashboard",{signal:controller.signal}),api<{data:Activity[]}>("/api/notifications",{signal:controller.signal})]);if(!controller.signal.aborted){setSummary(dashboard);setActivity(feed.data);setError("");}}catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Unable to load activity");}}void refresh();const timer=setInterval(refresh,10000);return()=>{controller.abort();clearInterval(timer);};},[]);return <section><h2>Seller dashboard</h2>{error&&<p className="error">{error}</p>}{summary&&<div className="feature-grid">{Object.entries(summary).map(([key,value])=><article className="feature-card" key={key}><h3>{key.replace(/([A-Z])/g," $1")}</h3><p>{key==="completedValue"?"EUR "+(value/100).toFixed(2):value}</p></article>)}</div>}<h2>Offer activity</h2>{activity.slice(0,20).map(item=><p key={item.id}><Link href="/offers">{item.name} ? {item.status}</Link> ? {new Date(item.updatedAt).toLocaleString()}</p>)}</section>;}

@@ -5,6 +5,7 @@ export interface AuthenticatedRequest extends Request {
   user?: {
     id: string;
     email?: string;
+    groups?: string[];
   };
 }
 
@@ -53,6 +54,7 @@ export async function verifyCognitoToken(token: string) {
   return {
     id: payload.sub,
     email: typeof payload.email === "string" ? payload.email : undefined,
+    groups: Array.isArray(payload["cognito:groups"]) ? payload["cognito:groups"].filter((group): group is string => typeof group === "string") : [],
     expiresAt: payload.exp * 1000,
   };
 }
@@ -74,7 +76,7 @@ export async function auth(
 
   try {
     const user = await verifyCognitoToken(header.slice(7).trim());
-    req.user = { id: user.id, email: user.email };
+    req.user = { id: user.id, email: user.email, groups: user.groups };
     next();
   } catch (error) {
     console.error("Cognito token verification failed:", error instanceof Error ? error.message : String(error));
