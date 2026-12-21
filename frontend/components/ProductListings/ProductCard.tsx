@@ -7,7 +7,7 @@ export default function ProductCard({ product }: { product: Product }) {
     <article className="feature-card">
       <h2>{product.name}</h2>
       <p className="feature-description">{product.description}</p>
-      <p><strong>{product.price.toLocaleString()}</strong> minor units</p>
+      <p><strong>{(product.price / 100).toLocaleString("en-IE", { style: "currency", currency: "EUR" })}</strong></p>
       <Link href={`/products/${encodeURIComponent(product.id)}`} className="market-text-link">View and edit</Link>
     </article>
   );

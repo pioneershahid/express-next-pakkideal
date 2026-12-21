@@ -50,7 +50,15 @@ app.use(errorHandler);
 
 if (require.main === module) {
   const port = Number(process.env.PORT ?? 3000);
-  attachChat(server, origins);
+  const io = attachChat(server, origins);
+  // Stop accepting traffic and disconnect sockets on ECS termination.
+  function shutdown() {
+    const timeout = setTimeout(() => process.exit(1), 25000);
+    timeout.unref();
+    io.close(() => { clearTimeout(timeout); process.exit(0); });
+  }
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
   server.listen(port, "0.0.0.0", () => {
     console.log(`Server running on port ${port}`);
   });

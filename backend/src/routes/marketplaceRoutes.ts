@@ -1,8 +1,9 @@
+import { randomUUID } from "crypto";
 import { Router } from "express";
 import { AuthenticatedRequest } from "../middleware/auth";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { getProduct } from "../data/products";
-import { makeOffer, getOffer, changeOffer, listRecords, putRecord, deleteRecord } from "../data/marketplace";
+import { makeOffer, getOffer, changeOffer, listRecords, putRecord, deleteRecord, getRecord, writeReview, blocked } from "../data/marketplace";
 const router = Router();
 const validId = (id: unknown): id is string => typeof id === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(id);
 const validAmount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value > 0;
@@ -12,6 +13,7 @@ router.post("/offers", asyncHandler(async (req: AuthenticatedRequest, res) => {
   const { sellerId, productId, amount } = req.body ?? {};
   const buyerId = req.user!.id;
   if (!validId(sellerId) || !validId(productId) || !validAmount(amount) || sellerId === buyerId) return res.status(400).json({ message: "Invalid offer" });
+  if (await blocked(buyerId, sellerId)) return res.status(403).json({ message: "Interaction unavailable" });
   const listing = await getProduct(sellerId, productId);
   if (!listing || listing.status !== "available") return res.status(404).json({ message: "Listing unavailable" });
   try { res.status(201).json(await makeOffer(buyerId, listing, amount)); }
@@ -51,5 +53,39 @@ router.delete("/favourites/:sellerId/:productId", asyncHandler(async (req: Authe
   if (!validId(req.params.sellerId) || !validId(req.params.productId)) return res.status(400).json({ message: "Invalid listing" });
   await deleteRecord(req.user!.id, "favourite#" + req.params.sellerId + "#" + req.params.productId);
   res.status(204).send();
+}));
+/** Store public display information separately from private contact details. */
+router.get("/profile", asyncHandler(async (req: AuthenticatedRequest, res) => {
+  const record = await getRecord(req.user!.id, "profile");
+  res.json({ displayName: record?.displayName ?? "", location: record?.location ?? "", contact: record?.contact ?? "" });
+}));
+router.patch("/profile", asyncHandler(async (req: AuthenticatedRequest, res) => {
+  const { displayName, location, contact } = req.body ?? {};
+  if (typeof displayName !== "string" || !displayName.trim() || displayName.length > 80 || typeof location !== "string" || location.length > 100 || typeof contact !== "string" || contact.length > 254) return res.status(400).json({ message: "Invalid profile fields" });
+  const profile = { displayName: displayName.trim(), location: location.trim(), contact: contact.trim() };
+  await putRecord(req.user!.id, "profile", profile); res.json(profile);
+}));
+/** Review a verified completed offer; the recipient is derived from the offer. */
+router.post("/offers/:id/review", asyncHandler(async (req: AuthenticatedRequest, res) => {
+  const { rating, comment } = req.body ?? {};
+  const offer = await getOffer(req.user!.id, req.params.id);
+  if (!offer || offer.status !== "completed") return res.status(404).json({ message: "Completed deal not found" });
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5 || typeof comment !== "string" || comment.length > 1000) return res.status(400).json({ message: "Invalid rating or comment" });
+  try { res.status(201).json(await writeReview(offer, req.user!.id, rating, comment.trim())); }
+  catch (error) { if (error instanceof Error && error.name === "TransactionCanceledException") return res.status(409).json({ message: "Review already submitted or deal changed" }); throw error; }
+}));
+/** Create and remove private block relationships, enforced on future chat and offer creation. */
+router.post("/blocks", asyncHandler(async (req: AuthenticatedRequest, res) => {
+  const { peerId } = req.body ?? {}; if (!validId(peerId) || peerId === req.user!.id) return res.status(400).json({ message: "Invalid account" });
+  await putRecord(req.user!.id, "block#" + peerId, { peerId }); res.status(201).json({ blocked: true });
+}));
+router.get("/blocks", asyncHandler(async (req: AuthenticatedRequest, res) => { res.json({ data: (await listRecords(req.user!.id, "block#")).map(record => ({ peerId: record.peerId })) }); }));
+router.delete("/blocks/:peerId", asyncHandler(async (req: AuthenticatedRequest, res) => { if (!validId(req.params.peerId)) return res.status(400).json({ message: "Invalid account" }); await deleteRecord(req.user!.id, "block#" + req.params.peerId); res.status(204).send(); }));
+/** Record an abuse report under the authenticated reporter, for a later authorized moderation service. */
+router.post("/reports", asyncHandler(async (req: AuthenticatedRequest, res) => {
+  const { sellerId, productId, reason } = req.body ?? {};
+  if (!validId(sellerId) || !validId(productId) || typeof reason !== "string" || !reason.trim() || reason.length > 1000) return res.status(400).json({ message: "Invalid report" });
+  if (!await getProduct(sellerId, productId)) return res.status(404).json({ message: "Listing not found" });
+  const id = randomUUID(); await putRecord(req.user!.id, "report#" + id, { id, sellerId, productId, reason: reason.trim(), status: "open", createdAt: new Date().toISOString() }); res.status(201).json({ id });
 }));
 export default router;

@@ -91,10 +91,20 @@ resource "aws_dynamodb_table" "products" {
     name = "createdAt"
     type = "S"
   }
+  attribute {
+    name = "price"
+    type = "N"
+  }
   global_secondary_index {
-    name = "listing-status-created"
-    hash_key = "status"
-    range_key = "createdAt"
+    name            = "listing-status-price"
+    hash_key        = "status"
+    range_key       = "price"
+    projection_type = "ALL"
+  }
+  global_secondary_index {
+    name            = "listing-status-created"
+    hash_key        = "status"
+    range_key       = "createdAt"
     projection_type = "ALL"
   }
 
@@ -225,10 +235,10 @@ resource "aws_dynamodb_table" "chat" {
 
 # Participant-owned negotiation and engagement records.
 resource "aws_dynamodb_table" "marketplace" {
-  name = "${var.project}-${var.environment}-marketplace"
+  name         = "${var.project}-${var.environment}-marketplace"
   billing_mode = "PAY_PER_REQUEST"
-  hash_key = "userId"
-  range_key = "recordKey"
+  hash_key     = "userId"
+  range_key    = "recordKey"
   attribute {
     name = "userId"
     type = "S"

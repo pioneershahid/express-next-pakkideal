@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 type Mode = "signin" | "signup" | "confirm";
@@ -116,6 +117,7 @@ export default function AuthForm({ onSuccess }: { onSuccess: () => void }) {
             Back to Sign In
           </button>
         )}
+        {mode === "signin" && <Link href="/profile/security">Forgot password?</Link>}
         {mode === "signin" && (
           <button type="button" onClick={() => setMode("signup")}>
             Need an account? Sign Up

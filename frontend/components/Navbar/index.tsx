@@ -17,7 +17,7 @@ export default async function Navbar() {
         <Link href="/" className="market-brand">Pakki<span>Deal</span></Link>
         <nav className="market-nav" aria-label="Main navigation">
           <Link href="/#categories">Categories</Link>
-          <Link href="/#categories">Browse listings</Link>
+          <Link href="/#listings">Browse listings</Link>
           {user && <><Link href="/offers">Offers</Link><Link href="/chat">Messages</Link><Link href="/favourites">Favourites</Link></>}
           <Link href="/profile">{user ? "My account" : unavailable ? "Account" : "Sign in"}</Link>
         </nav>

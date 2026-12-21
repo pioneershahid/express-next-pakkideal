@@ -1,6 +1,4 @@
 import FeaturePage from "@/components/FeaturePage";
-
-/** Render the profile/security route using its feature component. The page supplies the feature?s initial view. */
-export default function SecurityPage() {
-  return <FeaturePage title="Security"><p>Account security settings will be connected to Cognito in a later step.</p></FeaturePage>;
-}
+import ResetPassword from "@/components/LoginComponent/ResetPassword";
+/** Make password recovery available to signed-out and signed-in accounts. */
+export default function SecurityPage() { return <FeaturePage title="Account recovery"><ResetPassword /></FeaturePage>; }

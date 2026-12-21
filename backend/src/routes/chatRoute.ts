@@ -4,6 +4,7 @@ import { Server } from "socket.io";
 import { AuthenticatedRequest, verifyCognitoToken } from "../middleware/auth";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { listConversations, listMessages, saveMessage } from "../data/chat";
+import { blocked } from "../data/marketplace";
 import type { ChatMessage } from "../models/chat";
 
 const router = Router();
@@ -77,6 +78,7 @@ export function attachChat(server: HttpServer, origins: string[]) {
         return reply({ error: "Invalid recipient or message" });
       }
       try {
+        if (await blocked(userId, to_user)) return reply({ error: "Interaction unavailable" });
         const saved = await saveMessage(userId, to_user, message.trim());
         io.to([`user:${userId}`, `user:${to_user}`]).emit("private_chat", saved);
         reply({ message: saved });

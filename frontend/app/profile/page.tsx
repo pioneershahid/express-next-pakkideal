@@ -1,3 +1,4 @@
+import ProfileEditor from "@/components/ProfileEditor";
 import Link from "next/link";
 import AuthWrapper from "@/components/LoginComponent/AuthWrapper";
 import { getCurrentUser } from "@/lib/backend";
@@ -19,7 +20,7 @@ export default async function ProfilePage() {
       <h1>My account</h1>
       {error && <p className="error" role="alert">{error}</p>}
       <AuthWrapper userEmail={user ? user.email || "Signed-in user" : null}>
-        {user && <p>Account ID: {user.id}</p>}
+        {user && <><p>Account ID: {user.id}</p><ProfileEditor /></>}
         <div className="account-links">
           <Link href="/profile/manage-listings">My listings</Link>
           <Link href="/offers">My offers</Link>

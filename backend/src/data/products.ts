@@ -48,7 +48,7 @@ export async function getProduct(userId: string, productId: string): Promise<Pro
 
 /** Generate the resource ID and timestamp, persist the validated product fields, and return the stored representation. */
 export async function createProduct(userId: string, input: ProductInput): Promise<Product> {
-  const item = { userId, productId: randomUUID(), status: "draft", ...input, createdAt: new Date().toISOString() };
+  const item = { userId, productId: randomUUID(), ...input, status: input.status ?? "draft", createdAt: new Date().toISOString() };
   await docClient.send(new PutCommand({
     TableName: tableName,
     Item: item,

@@ -96,7 +96,7 @@ export interface SignedDownload {
   expiresIn: number;
 }
 
-export interface Listing extends Omit<Product, "userId"> { sellerId: string; }
+export interface Listing extends Omit<Product, "userId"> { sellerId: string; sellerName?: string; reviews?: {rating:number;comment:string;createdAt:string}[]; }
 export interface Offer {
   id: string; sellerId: string; buyerId: string; productId: string; productName: string; amount: number; currency: "EUR";
   status: "pending" | "accepted" | "rejected" | "completed" | "cancelled"; proposedBy: string; version: number; updatedAt: string;
