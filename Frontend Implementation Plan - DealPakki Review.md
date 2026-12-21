@@ -1,6 +1,6 @@
 # Frontend implementation plan — DealPakki reference
 
-PakkiDeal has a live public catalogue, seller profiles and listing publication, multi-image upload, private favourites, buyer/seller offers and negotiation, reviews, moderation, offline deal confirmation, seller tracking details, and seller activity. The local emulator hosts the updated frontend and backend. Section 13 is the current phased roadmap and acceptance checklist. Sections 1-12 preserve learning sequence.
+PakkiDeal has a live public catalogue, seller profiles and listing publication, multi-image upload, private favourites, buyer/seller offers and negotiation, reviews, moderation, offline deal confirmation, seller tracking details, and seller activity. The local emulator hosts the updated frontend and backend.
 
 ## 1. Modernized PakkiDeal - architecture, connections and study path
 
@@ -105,7 +105,7 @@ flowchart LR
  B -->|Socket.IO handshake and private_chat| E
 ```
 
-Next server components can call backendFetch directly (listing detail, verified identity). Client components call api<T>, which invokes a same-origin Next API route. The route delegates to proxy for JSON that retains the upstream status and bearer token. Image route handlers forward streams using backendFetch and NextResponse. Login and recovery handlers call Cognito through the server-side SDK client. Public catalogue reads are anonymous; owner data, offers, and account tools are authenticated. All writes still require backend authorization even if buttons are hidden. The original Tasks URL must reach Next.js on the website host; see Section 4.5.
+Next server components can call backendFetch directly (listing detail, verified identity). Client components call api<T>, which invokes a same-origin Next API route. The route delegates to proxy for JSON that retains the upstream status and bearer token. Image route handlers forward streams using backendFetch and NextResponse. Login and recovery handlers call Cognito through the server-side SDK client. Public catalogue reads are anonymous; owner data, offers, and account tools are authenticated. All writes still require backend authorization even if buttons are hidden. The original Tasks URL must reach Next.js on the website host; see Section 2.2.
 
 ### 1.4 API and file connection map
 
@@ -163,33 +163,13 @@ Work in VS Code with the Full stack launch configuration, localhost:4306 and loc
 1. **Layout and styling.** Read frontend/app/layout.tsx, globals.css, postcss.config.mjs, Navbar/index.tsx, Footer/index.tsx and app/page.tsx. Understand Tailwind import and CSS theme, flex footer, responsive grid and server component rendering. Change heading spacing as an exercise.
 2. **Public search.** Trace Hero section form to app/search/page.tsx (await searchParams), Catalogue (controlled inputs and URL query, filtering, cursor stack), ListingCard, api<T>, app/api/catalogue/route.ts, proxy, Express catalogueRoutes, products.ts getProduct and DynamoDB GSI. Test sort, price filter and category, copy the URL into a new tab and verify the same filters. Study effect cleanup/AbortController and why cents are computed for API filters.
 3. **Authentication.** Read AuthForm, AuthWrapper, api/auth/signin/route.ts, lib/cognito, lib/backend, request-origin, backend auth middleware and usersRoute. Trace sign-in to HttpOnly cookie and bearer header; then sign out and verify a protected API returns 401. Never log the entire token.
-4. **Task CRUD as a smaller exercise.** Study app/tasks/page.tsx, TasksBoard, app/api/tasks/(route.ts and [id]/route.ts), taskRoutes, validateTask and data/tasks.ts. Create, toggle, rename and delete one task; compare PUT vs PATCH and check the owner partition. Re-read Section 4.5 to understand why the ALB routes /tasks to Next.js.
+4. **Task CRUD as a smaller exercise.** Study app/tasks/page.tsx, TasksBoard, app/api/tasks/(route.ts and [id]/route.ts), taskRoutes, validateTask and data/tasks.ts. Create, toggle, rename and delete one task; compare PUT vs PATCH and check the owner partition. Re-read Section 2.2 to understand why the ALB routes /tasks to Next.js.
 5. **Seller publication and photos.** Follow app/products/new/page.tsx, PrivateFeature, ProductForm (React input state, object URL preview, signed upload, cents conversion, POST/PATCH), Next products route, validateProduct, productRoutes, products.ts and fileRoute. Create a draft, check it is hidden anonymously, set available and verify a second visitor can see it. Remove a selected photo and observe cleanup.
 6. **Public product page.** Read app/listings/[sellerId]/[id]/page.tsx (server fetch), ListingGallery (selected image index), ListingActions (buyer interaction state), the public photo route and catalogueRoutes. Verify unavailable listings return 404. See how images are served by Next as streams rather than downloaded into browser code as credentials.
 7. **Offer transaction.** Read OfferBoard, app/api/offers route, marketplaceRoutes, models/marketplace and data/marketplace. Use two accounts to make, counter, accept, cancel or complete an offline deal. Inspect the two participant copies of offer#id and the product status. Explain how the version guard prevents a stale UI from overwriting changes. Then test shipment details and completed-deal review.
 8. **Profile and engagement.** Trace ProfileEditor, AccountActivity, FavouritesBoard, user/me, market-profile, dashboard, notifications, blocks and favourite handlers. Compare private profile details to the public listing projection. Test favourites and block/unblock.
 9. **Live chat.** Review ChatBoard effects (history, reconnect, selected peer, merging incoming messages), REST chat handlers, attachChat(), auth handshake and data/chat.ts. Open two browser profiles, send a message, reload and verify persistence. Test the blocked-peer rejection.
-10. **Moderation, tests and deployment.** Read ModerationBoard, admin report routes and Cognito group check. Read backend/src/marketplace.test.ts, products.test.ts, filesChat.test.ts and frontend component tests. Run npm test in both packages, npm run build, then inspect Dockerfiles and infra/modules/ecs-service/main.tf. Follow the local deployment notes in Section 13.5.
-
-### 1.7 Engineering checklist before each extension
-
-- Identify whether the feature is public, account-owned, participant-owned or moderator-only.
-- Write or update the backend model, route validation and DynamoDB access pattern before adding frontend calls.
-- Define the Next API route and typed frontend response; compose the page and client component using the current design system.
-- Consider loading, empty, error, disabled, mobile layout and retry behavior.
-- Verify request origin, identity and authorization server-side; never trust a client-supplied owner or amount for a protected transaction.
-- Run tests for anonymous, owner, other account and relevant concurrency cases, then validate infrastructure and document the new file connections in this section.
-
-Offline deals remain the current payment decision. Stripe Connect test-mode, carrier integration, distributed real-time delivery, Redis caching, background jobs and other outstanding work remain tracked in Section 13.
-
-### 1.8 Modernization validation (21 December 2026)
-
-- Tailwind v4/PostCSS installation, TypeScript checking and Next.js 16 optimized production build passed. Final frontend regression suite passed 7 tests across 5 files, including the new catalogue test for the shareable filter URL and euro-to-cents conversion.
-- Frontend image built in the local emulator host, pushed to ECR and redeployed through ECS. Backend and frontend each report one desired and one running task.
-- Browser checks at desktop 1440px and true mobile 390px covered the storefront, search, real existing listing detail, signed-in account dashboard and place-listing form. The account mobile overflow found during review was corrected; the final viewport and document width both measured 390px for home, search and account.
-- Live website and search routes returned 200, anonymous offers returned 401, the public catalogue returned 200 and Tasks page returned 200. No catalogue listings were created, modified or removed for the design review.
-- New offer actions, upload previews and profile settings retain their existing proxy and Express contracts. Further manual end-to-end testing of actual writes continues with the exercises in Section 14.6.
-
+10. **Moderation, tests and deployment.** Read ModerationBoard, admin report routes and Cognito group check. Read backend/src/marketplace.test.ts, products.test.ts, filesChat.test.ts and frontend component tests. Run npm test in both packages, npm run build, then inspect Dockerfiles and infra/modules/ecs-service/main.tf. 
 
 
 #### Next payment integration (selected: Stripe Connect test mode)
@@ -207,52 +187,144 @@ Further local acceptance tests: recovery code delivery, real multiple-image and 
 
 [Terraform deployment steps](infra/README.md#aws-terraform-deployment) · [Architecture diagram](architecture.svg) · [Floci troubleshooting](infra/troubleshooting.md)
 
-## Current design
+## 2.1 Current design
 
-Next.js aur Express ek ECS Fargate cluster mein alag services hain. Dono ke tasks private subnets mein chalte hain. Public ALB port 443 par ACM certificate ke saath HTTPS serve karta hai. Route 53 app aur API hostnames ko isi ALB par point karta hai.
+Next.js and Express run as separate ECS Fargate services in the same cluster, with private task IPs across the configured availability zones. An internet-facing Application Load Balancer (ALB) occupies public subnets. Route 53 maps the app and API hostnames to the ALB. ACM provides the certificate for HTTPS on port 443, and port 80 redirects to HTTPS.
 
-```text
-Browser
-  -> https://tasks.example.com/api/tasks
-  -> ALB app route
-  -> Next.js :4306
-  -> BACKEND_URL
-       Terraform default: https://api.example.com -> ALB API route
-       Floci tfvars:      http://backend.tasks-dev.internal:3000 -> Cloud Map DNS
-  -> Express :3000
-  -> DynamoDB
+```mermaid
+flowchart LR
+  B[Browser] -->|HTTPS| ALB[Public ALB]
+  ALB -->|Website and Next API routes| FE[Next.js :4306]
+  ALB -->|API hostname and versioned API paths| BE[Express :3000]
+  FE -->|Default AWS: public API HTTPS| ALB
+  FE -->|Optional Cloud Map: private HTTP| BE
+  FE --> C[Cognito]
+  BE --> C
+  BE --> D[(DynamoDB)]
+  BE --> S[(Private S3)]
 ```
 
-Browser same-origin Next.js routes use karta hai. Next.js Cognito ID token ko HttpOnly cookie se read karke Express ko bearer token bhejta hai. Express token verify karta hai aur user ke tasks par kaam karta hai. Current ALB design mein API ingress public hai aur ECS task IPs private hain. API host rule ke ilawa ALB raw `/health`, `/tasks` aur `/tasks/*` ko bhi Express tak forward karta hai. Cloud Map enable karne se Next.js ka internal route badalta hai. Public API alias aur backend forwarding rules Terraform mein rehte hain.
+Next.js acts as the backend for frontend (BFF). It renders the storefront, manages authentication through Cognito and proxies browser API requests. Express verifies the forwarded Cognito ID token, enforces authorization and owns marketplace business logic and persistence. The browser also opens a direct Socket.IO connection through the ALB for live chat.
 
-Diagram Cloud Map enabled request path dikhata hai. Cognito managed AWS service hai aur ECS tasks private subnets mein chalte hain. Public API ingress aur Terraform ka default ALB path upar ke flow mein dikhaye gaye hain.
+| Infrastructure | Responsibility | Terraform source |
+|---|---|---|
+| VPC, subnets, NAT and gateway endpoints | Private task networking, outbound access, S3 and DynamoDB connectivity | `infra/network.tf` |
+| ALB, ACM and Route 53 | HTTPS ingress, hostname/path routing and target health | `infra/alb.tf`, `infra/dns.tf` |
+| ECS and ECR | Independent frontend/backend containers, image registry and rolling deployments | `infra/ecs_*.tf`, `infra/ecr.tf`, `infra/modules/ecs-service/` |
+| Cloud Map | Optional private DNS registration for backend tasks | `infra/service_discovery.tf` |
+| Cognito and IAM | User authentication, admin group, task execution and application permissions | `infra/cognito.tf`, `infra/iam.tf` |
+| DynamoDB and S3 | Six application tables, catalogue indexes and private media storage | `infra/database.tf`, `infra/storage.tf` |
+| CloudWatch and autoscaling | Per-service log groups and CPU-based task scaling | `infra/modules/ecs-service/main.tf` |
 
-## Design review
+The frontend security group accepts traffic on its application port from the ALB. The backend accepts its application port from the ALB and, when Cloud Map is enabled, from the frontend security group. ALB-to-task traffic uses HTTP. Tasks have no assigned public IPs. The linked SVG is a simplified illustration of the optional private backend path. The diagram above includes the public API path and current marketplace storage.
 
-- **Floci ke liye Cloud Map rakhein.** Private DNS se Next.js Express ko seedha HTTP par call karta hai. Is se Floci ke public API route par Node.js ka local CA trust issue bypass hota hai. AWS mein Cloud Map enable karne ka faisla internal HTTP ki encryption requirements aur direct API clients ki zaroorat par depend karta hai. Public route par TLS ALB par terminate hoti hai. ALB se ECS target groups tak HTTP use hoti hai.
-- **Task health ko workload evidence se verify karein.** Floci 2.6.0 ki observation mein cluster summary ne 28 running tasks report kiye jab ek frontend aur ek backend healthy the. Capacity ya routing change decide karne se pehle per-service counts, task `lastStatus`, Docker containers aur health responses verify karein. Cluster summary mismatch ko emulator diagnostics mein track karein. [Stale counter checks](infra/troubleshooting.md#stale-floci-task-counter)
-- **Public Express ingress ka faisla client requirements se karein.** Browser flow Next.js proxy use karta hai. Agar deployment sirf isi flow ko support kare, Express ko private rakhne ke liye neeche wala option fit hai. Direct API clients hon to public routes aur Cognito token validation retain karne ka reason clear hai.
+## 2.2 ALB routing and frontend API boundaries
 
-## Architecture alternatives
+The HTTPS listener evaluates rules in priority order (`infra/alb.tf`). Example hostnames below use the repository configuration placeholders.
 
-| Option | Kab choose karein | Trade-off |
-| --- | --- | --- |
-| **Current public ALB with two hostnames** | App aur API ko alag hostnames chahiye aur ek ALB se terminate karna hai. | Default Next.js request API hostname aur ALB se guzarti hai. API ingress public hai. |
-| **Public ALB for Next.js, private Express** | Browser hi main client ho aur backend ko Next.js ke through expose karna ho. | Private discovery chahiye. Public API ingress band karne ke liye API alias aur backend host aur path rules hataein aur backend ingress ko private traffic tak limit karein. |
-| **One public hostname with path routing** | Ek host par frontend aur direct API consumers dono support karne hon. | Direct API ke liye reserved prefix tay karein. ALB rule aur Express paths ya URL rewrite align karein. Next.js ke existing `/api/*` routes ka path preserve karein. |
-| **API Gateway and private ECS integration** | Mobile apps, partners ya external clients ko separately managed API endpoint dena ho. | Gateway, VPC Link aur auth configuration ka extra kharcha aur operational work hai. |
-| **EC2 for one service, ECS for the other** | Host-level agents ya direct host control chahiye. | EC2 patching, capacity aur service discovery alag se manage karni hogi. Stable private DNS ya internal load balancer use karein. |
+| Priority | Request | Destination |
+|---|---|---|
+| 5 | `api.example.com` (all paths) | Express |
+| 10 | Any hostname with `/health`, `/api/v1` or `/api/v1/*` | Express |
+| Default | Website hostname and other unmatched paths | Next.js |
 
-## Private service discovery
+| Browser request on `tasks.example.com` | Expected handling |
+|---|---|
+| `/tasks` | Next.js page |
+| `/api/tasks` | Next.js proxy to Express `/api/v1/tasks` |
+| `/api/catalogue` | Next.js proxy to the anonymous catalogue API |
+| `/api/health` | Next.js health endpoint |
+| `/health` | Express health endpoint |
+| `/api/v1/chat/socket.io` | Express Socket.IO WebSocket handshake |
 
-- **Cloud Map private DNS** repo mein implemented option hai. ECS backend task IPs register karta hai aur frontend `backend.tasks-dev.internal` resolve karta hai.
+Express retains the legacy `/tasks` API alias on the API hostname. The website `/tasks` page now reaches Next.js because the ALB path rule matches versioned API paths. The current chat client defaults to the website origin and uses credentials on its WebSocket connection. Keep that route reachable whenever ingress is redesigned.
 
-- **ECS Service Connect** AWS par managed proxy aur short alias ka option hai. Dono ECS services ek namespace join karti hain. Backend ke named port mapping, misaal `backend-http`, ko Service Connect service mein reference karein. Frontend client ka `BACKEND_URL` alias par set karein, jaise `http://backend:3000`. Security group ko frontend se backend port allow karna hoga. Is repo ko Service Connect configuration add karni hogi. Floci ke actual data path ke liye Cloud Map DNS use karein. [AWS Service Connect configuration](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/create-service-connect.html) · [Floci ECS](https://floci.io/floci/services/ecs/)
+## 2.3 Backend connectivity and design decisions
 
-## API Gateway kab use karein?
+| Environment | Next.js runtime `BACKEND_URL` | Request path |
+|---|---|---|
+| Local full-stack development | `http://localhost:3000` | Next.js to local Express |
+| AWS Terraform default | `https://api.example.com` | Next.js through the public ALB API hostname |
+| Floci Terraform configuration | `http://backend.tasks-dev.internal:3000` | Next.js directly to Express via Cloud Map DNS |
+| AWS with Cloud Map enabled | `http://backend.<namespace>:3000` | Next.js directly to Express via Cloud Map DNS |
 
-Is project mein APIs already hain. Browser Next.js ke `/api/*` routes call karta hai aur Express `/tasks` aur `/health` serve karta hai. ALB HTTPS aur target routing sambhalta hai. Current browser flow ke liye API Gateway ki zaroorat nahi.
+- **Keep Cloud Map for Floci.** This avoids the earlier Node.js certificate trust failure on the emulator's public API hostname. Browser-facing HTTPS continues through the ALB. The private server-to-server connection uses HTTP within the task network.
+- **Retain the current public ingress for the existing application.** Next.js handles REST requests from the storefront, while chat has a direct browser-to-Express connection. A narrower ingress model can be considered if that connection is preserved or redesigned.
+- **Evaluate private routing for AWS.** Cloud Map is optional through `backend_discovery_namespace`. Decide based on network encryption requirements, DNS discovery and service-to-service traffic. Public API exposure is independently controlled by ALB rules and DNS aliases.
+- **Verify actual workloads before changing capacity.** During a Floci 2.6.0 incident the cluster summary reported 28 running tasks despite one healthy frontend and one healthy backend. Compare per-service counts, task `lastStatus`, Docker containers, target health and application probes. [Stale counter checks](infra/troubleshooting.md#stale-floci-task-counter)
 
-Agar mobile app ya partners ko apna managed API endpoint dena ho, HTTP API ko Cognito JWT authorizer aur VPC Link ke zariye internal ALB ke saath use kar sakte hain. API keys, usage plans aur per-client throttling chahiye to REST API evaluate karein. API keys usage track karne ke liye hain. Authorization ke liye suitable authorizer use karein. [HTTP API private integration](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-private-integration.html) · [JWT authorizer](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html) · [HTTP API vs REST API](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html)
+## 2.4 Architecture alternatives
 
-Gateway add karte waqt decide karein ke kaun se clients gateway call karenge aur Express identity kaise verify karega. Existing Next.js proxy Cognito ID token forward karta hai. Agar gateway routes scopes require karein, client aur backend auth contract review karein, kyun ke scopes aam tor par access token mein hote hain.
+| Option | Suitable use | Trade-off and required changes |
+|---|---|---|
+| Current shared ALB with app and API hostnames | Storefront, live chat and direct API consumers | Two public hostnames and a shared listener. Optional Cloud Map avoids the ALB for internal REST calls. |
+| Shared ALB with only the website hostname | Browser-first marketplace | Reserve `/api/v1/chat/socket.io` for Express and decide which additional versioned routes need public access. Use private discovery for Next.js REST traffic. Remove the API alias and host rule after migrating clients. |
+| Public ALB for Next.js, private Express | All browser traffic mediated by a frontend or dedicated gateway | Requires a WebSocket-capable relay or equivalent chat design, private discovery, updated listener/target-group dependencies and restricted backend ingress. |
+| API Gateway with private ECS integration | External applications or partner-managed API access | Additional gateway and VPC Link configuration, authentication and operational cost. Socket.IO ingress requires a separate compatible path. |
+| EC2 for one service and ECS for the other | Workloads needing host-level control | Additional patching, capacity management and stable private discovery or load balancing. |
+
+## 2.5 Private service discovery
+
+- **Cloud Map private DNS (implemented).** ECS registers backend task IPs in a private namespace. The service uses multivalue A records with a 10-second TTL. Next.js resolves `backend.tasks-dev.internal` in Floci. When tasks are replaced, verify their updated registration and allow for DNS caching. The Terraform variable defaults to `null` on AWS.
+- **ECS Service Connect (alternative).** A future AWS deployment could use a shared namespace, named backend port mapping and a managed proxy with a client alias such as `http://backend:3000`. This requires service configuration and appropriate security group ingress. [AWS Service Connect configuration](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/create-service-connect.html)
+
+Both options concern service-to-service connectivity. Public API routes are a separate ingress decision.
+
+## 2.6 When to use API Gateway
+
+The existing ALB, Next.js proxy and Express authorization cover the current storefront's REST and chat traffic. API Gateway is an optional future addition for separately managed external API consumers.
+
+For mobile or partner REST clients, evaluate an HTTP API with a Cognito JWT authorizer and private integration to an internal ALB through VPC Link. Evaluate REST API if usage plans, API keys or per-client throttling are required. API keys identify usage clients, and an authorizer establishes identity and access. [HTTP API private integration](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-private-integration.html) · [JWT authorizer](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html) · [HTTP API vs REST API](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html)
+
+Before adding a gateway, define the client token contract. The existing Next.js proxy forwards a Cognito ID token. Scope-based gateway authorization requires reviewing the use of Cognito access tokens and the Express verifier. Retain the current Socket.IO path until a compatible chat transport has been designed and tested.
+
+## 2.7 Local Floci deployment
+
+Floci emulates the AWS infrastructure for local integration exercises. The existing LAN endpoint is `http://192.168.1.33:4566`. Terraform uses `infra/backend.floci.hcl` for emulator state and `infra/floci.tfvars` for private discovery and Cognito endpoint overrides. Keep the emulator state separate from real AWS state.
+
+### Plan and apply infrastructure
+
+From the repository root in PowerShell, with the Floci host running and the emulator registry reachable:
+
+```powershell
+.\scripts\deploy-local.ps1 -Endpoint http://192.168.1.33:4566
+```
+
+The script initializes the Floci Terraform backend, selects its separate Terraform data directory and saves `infra/floci.tfplan`. Review the plan before applying. To perform a fresh plan and apply using the same emulator configuration, run:
+
+```powershell
+.\scripts\deploy-local.ps1 -Endpoint http://192.168.1.33:4566 -Apply
+```
+
+For a manual plan/apply and state inspection, follow [Floci Terraform deployment](infra/README.md#floci-deployment). Always include `floci.tfvars` when planning against emulator state. Its `floci_backend.endpoint` is the container-accessible AWS endpoint, while `issuer_base_url` must match the issuer advertised by Floci Cognito. The frontend also receives `FILE_RELAY_ENABLED=true` for local transfers to the HTTP storage endpoint.
+
+### Publish images and roll out services
+
+After infrastructure is ready, build and push the frontend and backend images and force ECS deployments with the image deployment script. Use a shell initialized against the Floci Terraform state so its output lookups resolve the emulator resources.
+
+```powershell
+$env:TF_DATA_DIR = Join-Path (Get-Location) 'infra\.terraform-floci'
+$env:AWS_ENDPOINT_URL = 'http://192.168.1.33:4566'
+$env:AWS_ENDPOINT_URL_S3 = $env:AWS_ENDPOINT_URL
+.\scripts\deploy-images-local.ps1 -Endpoint $env:AWS_ENDPOINT_URL
+```
+
+The Docker registry must be reachable and configured for the local emulator. The Bash equivalent for image publication is `scripts/deploy-local.sh`. Both scripts use the Terraform ECR and ECS outputs and publish the `latest` tag.
+
+### Verify the deployed application
+
+| Check | Expected result |
+|---|---|
+| ECS frontend and backend services | Desired tasks running and both ALB target groups healthy |
+| Frontend task `BACKEND_URL` | `http://backend.tasks-dev.internal:3000` |
+| Backend `/health` from within frontend task | HTTP 200 |
+| `https://tasks.example.com/api/health` | HTTP 200 from Next.js |
+| `https://api.example.com/health` | HTTP 200 from Express |
+| Anonymous `GET /api/tasks` on website host | HTTP 401 |
+| Anonymous `GET /api/catalogue` on website host | HTTP 200 |
+| Signed-in `/tasks` page | Create, update and delete test task successfully |
+| Marketplace | Publish a listing, view it anonymously, negotiate an offer using two accounts, and verify chat and image transfers |
+
+Use the configured app/API domains and trust the local Floci CA for browser HTTPS. If a probe fails, check DNS and certificate trust, then the listener rules and target groups, then the task logs and private backend connection. For authentication failures compare the Cognito token issuer with the configured backend issuer. [Floci troubleshooting](infra/troubleshooting.md)
+
+For real AWS deployments, use the separate AWS state configuration and follow [AWS Terraform deployment](infra/README.md#aws-terraform-deployment). The Floci endpoint and issuer overrides apply only to the local emulator.
