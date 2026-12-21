@@ -2,11 +2,11 @@ import { randomUUID } from "crypto";
 import { docClient, QueryCommand, GetCommand, PutCommand, UpdateCommand, DeleteCommand } from "../database/dynamoClient";
 import { Product } from "../models/products";
 
-type ProductInput = Pick<Product, "name" | "description" | "price">;
+type ProductInput = Pick<Product, "name" | "description" | "price" | "category" | "location" | "condition" | "currency" | "status" | "imageKeys">;
 const tableName = process.env.PRODUCTS_TABLE ?? "tasks-dev-products";
 
 /** Map DynamoDB attributes to the typed product response, converting the stored ID and fields into the API representation. */
-function toProduct(item: Record<string, unknown>): Product {
+export function toProduct(item: Record<string, unknown>): Product {
   return {
     id: String(item.productId),
     userId: String(item.userId),
@@ -14,6 +14,12 @@ function toProduct(item: Record<string, unknown>): Product {
     description: String(item.description),
     price: Number(item.price),
     createdAt: String(item.createdAt),
+    category: item.category as Product["category"],
+    location: item.location as Product["location"],
+    condition: item.condition as Product["condition"],
+    currency: item.currency as Product["currency"],
+    status: (item.status ?? "draft") as Product["status"],
+    imageKeys: (item.imageKeys ?? []) as string[],
   };
 }
 
@@ -36,13 +42,13 @@ export async function listProducts(userId: string): Promise<Product[]> {
 
 /** Read one product using its owner ID and resource ID as the composite key; return null when no item exists. */
 export async function getProduct(userId: string, productId: string): Promise<Product | null> {
-  const result = await docClient.send(new GetCommand({ TableName: tableName, Key: { userId, productId } }));
+  const result = await docClient.send(new GetCommand({ TableName: tableName, Key: { userId, productId }, ConsistentRead: true }));
   return result.Item ? toProduct(result.Item) : null;
 }
 
 /** Generate the resource ID and timestamp, persist the validated product fields, and return the stored representation. */
 export async function createProduct(userId: string, input: ProductInput): Promise<Product> {
-  const item = { userId, productId: randomUUID(), ...input, createdAt: new Date().toISOString() };
+  const item = { userId, productId: randomUUID(), status: "draft", ...input, createdAt: new Date().toISOString() };
   await docClient.send(new PutCommand({
     TableName: tableName,
     Item: item,
@@ -67,10 +73,10 @@ export async function updateProduct(userId: string, productId: string, updates: 
     const result = await docClient.send(new UpdateCommand({
       TableName: tableName,
       Key: { userId, productId },
-      ConditionExpression: "attribute_exists(productId)",
+      ConditionExpression: "attribute_exists(productId) AND (attribute_not_exists(#state) OR (#state <> :reserved AND #state <> :sold))",
       UpdateExpression: `SET ${expressions.join(", ")}`,
-      ExpressionAttributeNames: names,
-      ExpressionAttributeValues: values,
+      ExpressionAttributeNames: { ...names, "#state": "status" },
+      ExpressionAttributeValues: { ...values, ":reserved": "reserved", ":sold": "sold" },
       ReturnValues: "ALL_NEW",
     }));
     return result.Attributes ? toProduct(result.Attributes) : null;
@@ -86,7 +92,9 @@ export async function deleteProduct(userId: string, productId: string): Promise<
     await docClient.send(new DeleteCommand({
       TableName: tableName,
       Key: { userId, productId },
-      ConditionExpression: "attribute_exists(productId)",
+      ConditionExpression: "attribute_exists(productId) AND (attribute_not_exists(#state) OR (#state <> :reserved AND #state <> :sold))",
+      ExpressionAttributeNames: { "#state": "status" },
+      ExpressionAttributeValues: { ":reserved": "reserved", ":sold": "sold" },
     }));
     return true;
   } catch (error) {

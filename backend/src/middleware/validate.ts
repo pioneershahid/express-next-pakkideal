@@ -43,7 +43,7 @@ export function validateTask(mode: Mode): RequestHandler {
 /** Return middleware that validates required and optional product fields according to create or update mode. */
 export function validateProduct(mode: "create" | "update"): RequestHandler {
   return (req, res, next) => {
-    const { name, description, price } = req.body ?? {};
+    const { name, description, price, category, location, condition, status, imageKeys } = req.body ?? {};
     const errors: string[] = [];
     if (mode === "create" || name !== undefined) {
       if (typeof name !== "string" || !name.trim() || name.trim().length > 120) {
@@ -60,7 +60,13 @@ export function validateProduct(mode: "create" | "update"): RequestHandler {
         errors.push("price must be a non-negative integer in minor currency units");
       }
     }
-    if (mode === "update" && name === undefined && description === undefined && price === undefined) {
+    if (category !== undefined && !["mobile-phones", "cars", "electronics", "appliances", "bikes", "other"].includes(category)) errors.push("Invalid category");
+    if (location !== undefined && (typeof location !== "string" || !location.trim() || location.length > 100)) errors.push("Invalid location");
+    if (condition !== undefined && !["new", "like-new", "good", "fair"].includes(condition)) errors.push("Invalid condition");
+    if (status !== undefined && !["draft", "available", "expired"].includes(status)) errors.push("Invalid listing status");
+    if (status === "available" && (!category || !location || !condition)) errors.push("Published listings require category, location and condition");
+    if (imageKeys !== undefined && (!Array.isArray(imageKeys) || imageKeys.length > 8 || new Set(imageKeys).size !== imageKeys.length || imageKeys.some((key: unknown) => typeof key !== "string" || !/^uploads\/[a-zA-Z0-9_-]+\/[a-f0-9-]{36}\.(jpg|png|webp|gif)$/.test(key)))) errors.push("Invalid image keys");
+    if (mode === "update" && [name, description, price, category, location, condition, status, imageKeys].every(value => value === undefined)) {
       errors.push("provide at least one of: name, description, price");
     }
     if (errors.length) return res.status(400).json({ message: "Validation failed", errors });

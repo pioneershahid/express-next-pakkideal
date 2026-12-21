@@ -25,6 +25,7 @@ locals {
     aws_dynamodb_table.blogs.arn,
     aws_dynamodb_table.orders.arn,
     aws_dynamodb_table.chat.arn,
+    aws_dynamodb_table.marketplace.arn,
   ]
 
   ecs_assume_role_policy = jsonencode({
@@ -107,7 +108,8 @@ resource "aws_iam_role_policy" "backend-task-policy" {
           "dynamodb:Query",
           "dynamodb:BatchGetItem",
           "dynamodb:BatchWriteItem",
-          "dynamodb:TransactWriteItems"
+          "dynamodb:TransactWriteItems",
+          "dynamodb:ConditionCheckItem"
         ]
         Resource = concat(
           local.dynamodb_table_arns,

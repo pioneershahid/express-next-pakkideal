@@ -94,6 +94,7 @@ module "backend" {
     BLOGS_TABLE          = aws_dynamodb_table.blogs.name
     ORDERS_TABLE         = aws_dynamodb_table.orders.name
     CHAT_TABLE           = aws_dynamodb_table.chat.name
+    MARKETPLACE_TABLE    = aws_dynamodb_table.marketplace.name
     UPLOADS_BUCKET       = aws_s3_bucket.uploads.bucket
     COGNITO_USER_POOL_ID = aws_cognito_user_pool.main.id
     COGNITO_CLIENT_ID    = aws_cognito_user_pool_client.web.id

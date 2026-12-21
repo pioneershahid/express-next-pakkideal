@@ -1,0 +1,14 @@
+"use client";
+import { useEffect, useState } from "react";
+import { api } from "@/lib/client-api";
+import type { Offer } from "@/lib/types";
+/** Render the signed-in participant's offers, with action controls determined by version and current proposal. */
+export default function OfferBoard({ userId }: { userId: string }) {
+  const [offers, setOffers] = useState<Offer[]>([]); const [amounts, setAmounts] = useState<Record<string,string>>({}); const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
+  /** Reload persisted participant copies, including any counter offer from the other party. */
+  async function refresh() { try { const result = await api<{data: Offer[]}>("/api/offers"); setOffers(result.data); setError(""); } catch (e) { setError(e instanceof Error ? e.message : "Unable to load offers"); } }
+  useEffect(() => { void refresh(); const timer = setInterval(refresh, 10000); return () => clearInterval(timer); }, []);
+  /** Send a transition with the displayed version so concurrent modifications cannot silently overwrite one another. */
+  async function act(offer: Offer, action: string) { setBusy(true); setError(""); try { const next = await api<Offer>("/api/offers/" + encodeURIComponent(offer.id), { method: "POST", body: JSON.stringify({ action, version: offer.version, ...(action === "counter" ? { amount: Math.round(Number(amounts[offer.id]) * 100) } : {}) }) }); setOffers(old => old.map(item => item.id === next.id ? next : item)); } catch(e) { setError(e instanceof Error ? e.message : "Unable to update offer"); } finally { setBusy(false); } }
+  return <section><button onClick={refresh}>Refresh offers</button>{error && <p className="error" role="alert">{error}</p>}{!offers.length && <p>No offers yet.</p>}<div className="feature-grid">{offers.map(offer => <article key={offer.id} className="feature-card"><h2>{offer.productName}</h2><p>{offer.status} ? EUR {(offer.amount / 100).toFixed(2)}</p><p>{offer.buyerId === userId ? "Buying" : "Selling"}</p>{offer.status === "pending" && offer.proposedBy !== userId && <><button disabled={busy} onClick={() => act(offer,"accept")}>Accept</button><button disabled={busy} onClick={() => act(offer,"reject")}>Reject</button><label>Counter (EUR)<input type="number" min="0.01" step="0.01" value={amounts[offer.id] ?? ""} onChange={e => setAmounts(old => ({ ...old, [offer.id]: e.target.value }))} /></label><button disabled={busy || Number(amounts[offer.id]) <= 0 || !amounts[offer.id]} onClick={() => act(offer,"counter")}>Counter offer</button></>}{["pending", "accepted"].includes(offer.status) && <button disabled={busy} onClick={() => act(offer,"cancel")}>Cancel</button>}{offer.status === "accepted" && offer.buyerId === userId && <button disabled={busy} onClick={() => act(offer,"complete")}>Confirm deal completed</button>}</article>)}</div></section>;
+}

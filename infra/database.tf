@@ -83,6 +83,21 @@ resource "aws_dynamodb_table" "products" {
     type = "S"
   }
 
+  attribute {
+    name = "status"
+    type = "S"
+  }
+  attribute {
+    name = "createdAt"
+    type = "S"
+  }
+  global_secondary_index {
+    name = "listing-status-created"
+    hash_key = "status"
+    range_key = "createdAt"
+    projection_type = "ALL"
+  }
+
   stream_enabled              = false
   deletion_protection_enabled = local.deletion_protection
 
@@ -102,6 +117,8 @@ resource "aws_dynamodb_table" "products" {
   }
 }
 
+# Published listings use a sparse status index. Drafts are excluded by the query.
+# The table's owner/product key remains the authoritative source for writes.
 # Private blog storage.
 resource "aws_dynamodb_table" "blogs" {
   name         = "${var.project}-${var.environment}-blogs"
@@ -201,6 +218,29 @@ resource "aws_dynamodb_table" "chat" {
     enabled = local.pitr_enabled
   }
 
+  server_side_encryption {
+    enabled = true
+  }
+}
+
+# Participant-owned negotiation and engagement records.
+resource "aws_dynamodb_table" "marketplace" {
+  name = "${var.project}-${var.environment}-marketplace"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key = "userId"
+  range_key = "recordKey"
+  attribute {
+    name = "userId"
+    type = "S"
+  }
+  attribute {
+    name = "recordKey"
+    type = "S"
+  }
+  deletion_protection_enabled = local.deletion_protection
+  point_in_time_recovery {
+    enabled = local.pitr_enabled
+  }
   server_side_encryption {
     enabled = true
   }

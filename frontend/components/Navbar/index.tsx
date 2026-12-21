@@ -17,14 +17,11 @@ export default async function Navbar() {
         <Link href="/" className="market-brand">Pakki<span>Deal</span></Link>
         <nav className="market-nav" aria-label="Main navigation">
           <Link href="/#categories">Categories</Link>
-          <Link href="/products">Products</Link>
-          <Link href="/blogs">Blogs</Link>
-          <Link href="/orders">Orders</Link>
-          <Link href="/chat">Chat</Link>
-          <Link href="/files">Files</Link>
+          <Link href="/#categories">Browse listings</Link>
+          {user && <><Link href="/offers">Offers</Link><Link href="/chat">Messages</Link><Link href="/favourites">Favourites</Link></>}
           <Link href="/profile">{user ? "My account" : unavailable ? "Account" : "Sign in"}</Link>
         </nav>
-        <Link href="/profile/manage-listings" className="market-action">My listings</Link>
+        <Link href="/products/new" className="market-action">Place listing</Link>
       </div>
     </header>
   );

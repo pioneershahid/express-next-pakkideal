@@ -34,6 +34,12 @@ export interface Product {
   description: string;
   price: number;
   createdAt: string;
+  category?: string;
+  location?: string;
+  condition?: "new" | "like-new" | "good" | "fair";
+  currency?: "EUR";
+  status?: "draft" | "available" | "reserved" | "sold" | "expired";
+  imageKeys?: string[];
 }
 
 export interface Blog {
@@ -88,4 +94,10 @@ export interface SignedDownload {
   key: string;
   downloadUrl: string;
   expiresIn: number;
+}
+
+export interface Listing extends Omit<Product, "userId"> { sellerId: string; }
+export interface Offer {
+  id: string; sellerId: string; buyerId: string; productId: string; productName: string; amount: number; currency: "EUR";
+  status: "pending" | "accepted" | "rejected" | "completed" | "cancelled"; proposedBy: string; version: number; updatedAt: string;
 }

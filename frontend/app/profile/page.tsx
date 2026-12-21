@@ -22,6 +22,12 @@ export default async function ProfilePage() {
         {user && <p>Account ID: {user.id}</p>}
         <div className="account-links">
           <Link href="/profile/manage-listings">My listings</Link>
+          <Link href="/offers">My offers</Link>
+          <Link href="/favourites">Favourites</Link>
+          <Link href="/chat">Messages</Link>
+          <Link href="/orders">Orders</Link>
+          <Link href="/blogs">Blogs</Link>
+          <Link href="/files">Files</Link>
           <Link href="/profile/security">Security</Link>
           <Link href="/tasks">Task manager</Link>
         </div>

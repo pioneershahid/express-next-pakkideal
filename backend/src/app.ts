@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import http from "http";
 import taskRoutes from "./routes/taskRoutes";
+import marketplaceRoutes from "./routes/marketplaceRoutes";
+import catalogueRoutes from "./routes/catalogueRoutes";
 import productRoutes from "./routes/productRoutes";
 import userRoutes from "./routes/usersRoute";
 import blogRoutes from "./routes/blogsRoute";
@@ -30,6 +32,8 @@ app.get("/health", (_req, res) => {
 
 // Keep the original task URL available during the versioned API migration.
 app.use(["/tasks", "/api/v1/tasks"], auth, taskRoutes);
+app.use("/api/v1/catalogue", catalogueRoutes);
+app.use("/api/v1/marketplace", auth, marketplaceRoutes);
 app.use("/api/v1/products", auth, productRoutes);
 app.use("/api/v1/users", auth, userRoutes);
 app.use("/api/v1/blogs", auth, blogRoutes);

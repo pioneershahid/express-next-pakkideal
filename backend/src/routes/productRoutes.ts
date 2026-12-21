@@ -6,6 +6,13 @@ import { validateProduct } from "../middleware/validate";
 
 const router = Router();
 
+/** Select editable marketplace metadata and ensure image keys belong to the verified seller. */
+function listingFields(req: AuthenticatedRequest) {
+  const { category, location, condition, status, imageKeys } = req.body;
+  if (imageKeys?.some((key: string) => !key.startsWith(`uploads/${encodeURIComponent(req.user!.id)}/`))) return null;
+  return { category, location: location?.trim(), condition, status, imageKeys, currency: "EUR" as const };
+}
+
 /** Read the owner?s products, clamp pagination inputs, and return a page with total count. */
 router.get("/", asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const result = await listProducts(req.user!.id);
@@ -25,7 +32,10 @@ router.get("/:id", asyncHandler(async (req: AuthenticatedRequest, res: Response)
 
 /** Validate the product payload, trim text, store the price as supplied minor units and return 201. */
 router.post("/", validateProduct("create"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const fields = listingFields(req);
+  if (!fields) return res.status(400).json({ message: "Invalid image ownership" });
   const product = await createProduct(req.user!.id, {
+    ...fields,
     name: req.body.name.trim(),
     description: req.body.description.trim(),
     price: req.body.price,
@@ -35,7 +45,10 @@ router.post("/", validateProduct("create"), asyncHandler(async (req: Authenticat
 
 /** Validate optional fields, update the owner?s record and return the persisted product or 404. */
 router.patch("/:id", validateProduct("update"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const fields = listingFields(req);
+  if (!fields) return res.status(400).json({ message: "Invalid image ownership" });
   const product = await updateProduct(req.user!.id, req.params.id, {
+    ...fields,
     name: req.body.name?.trim(),
     description: req.body.description?.trim(),
     price: req.body.price,

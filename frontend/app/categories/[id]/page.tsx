@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Catalogue from "@/components/ProductListings/Catalogue";
 import FeaturePage from "@/components/FeaturePage";
 import { categories } from "@/lib/categories";
 
@@ -7,5 +8,5 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const category = categories.find((item) => item.id === id);
   if (!category) notFound();
-  return <FeaturePage title={category.name}><p>Category listings will be available when the catalogue API is implemented.</p></FeaturePage>;
+  return <FeaturePage title={category.name}><Catalogue initialCategory={id} /></FeaturePage>;
 }
