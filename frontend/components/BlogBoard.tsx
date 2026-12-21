@@ -6,16 +6,19 @@ import { useRouter } from "next/navigation";
 import type { Blog, Paginated } from "@/lib/types";
 import { api } from "@/lib/client-api";
 
+/** Initialize controlled title and content fields from an optional existing blog. Use the same form for creating and editing, and display network errors and progress. */
 export function BlogForm({ blog }: { blog?: Blog }) {
   const router = useRouter();
   const [title, setTitle] = useState(blog?.title ?? ""); const [content, setContent] = useState(blog?.content ?? "");
   const [category, setCategory] = useState(blog?.category ?? ""); const [summary, setSummary] = useState(blog?.summary ?? "");
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null); const [message, setMessage] = useState<string | null>(null);
+  /** Prevent the form submission, choose POST or PATCH depending on whether an existing record was supplied, send validated form fields and handle the result or error. */
   async function save(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError(null); setMessage(null);
     try { const saved = await api<Blog>(blog ? `/api/blogs/${encodeURIComponent(blog.id)}` : "/api/blogs", { method: blog ? "PATCH" : "POST", body: JSON.stringify({ title, content, category, summary }) }); if (blog) setMessage("Blog updated."); else router.push(`/blogs/${encodeURIComponent(saved.id)}`); }
     catch (e) { setError(e instanceof Error ? e.message : "Unable to save blog"); } finally { setBusy(false); }
   }
+  /** Confirm deletion, request DELETE using the encoded resource ID and navigate back to the list after success. */
   async function remove() {
     if (!blog || !window.confirm("Delete this blog?")) return;
     setBusy(true); setError(null); setMessage(null);
@@ -29,6 +32,7 @@ export function BlogForm({ blog }: { blog?: Blog }) {
   </form>;
 }
 
+/** Request the current page of private blogs and show search, paging and links to blog detail or creation. */
 export default function BlogBoard() {
   const [page, setPage] = useState(1); const [q, setQ] = useState(""); const [category, setCategory] = useState(""); const [sortDate, setSortDate] = useState("desc");
   const [result, setResult] = useState<Paginated<Blog> | null>(null); const [error, setError] = useState<string | null>(null);
@@ -46,6 +50,7 @@ export default function BlogBoard() {
   </section>;
 }
 
+/** Fetch the selected blog by encoded ID; pass the returned record to the edit form after loading completes. */
 export function BlogDetail({ id }: { id: string }) {
   const [blog, setBlog] = useState<Blog | null>(null); const [error, setError] = useState<string | null>(null);
   useEffect(() => { const controller = new AbortController(); api<Blog>(`/api/blogs/${encodeURIComponent(id)}`, { signal: controller.signal }).then(setBlog).catch((e) => { if (!controller.signal.aborted) setError(e.message); }); return () => controller.abort(); }, [id]);

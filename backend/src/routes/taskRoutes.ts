@@ -14,6 +14,7 @@ import { validateTask } from "../middleware/validate";
 const router = Router();
 
 // GET /tasks?completed=true&q=deploy&page=1&limit=20
+/** Read the authenticated owner?s task list, apply completion and name filters, then slice the requested page. */
 router.get(
   "/",
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
@@ -44,6 +45,7 @@ router.get(
 );
 
 // GET /tasks/:id
+/** Read a task by owner and route ID, returning 404 when absent. */
 router.get(
   "/:id",
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
@@ -54,6 +56,7 @@ router.get(
 );
 
 // POST /tasks
+/** Run create validation first, persist the trimmed name and completion flag, and return 201. */
 router.post(
   "/",
   validateTask("create"),
@@ -68,6 +71,7 @@ router.post(
 );
 
 // PUT /tasks/:id
+/** Validate the replacement fields and update both editable properties for the owned task. */
 router.put(
   "/:id",
   validateTask("replace"),
@@ -82,6 +86,7 @@ router.put(
 );
 
 // PATCH /tasks/:id
+/** Validate supplied fields and preserve omitted properties in the partial update. */
 router.patch(
   "/:id",
   validateTask("update"),
@@ -96,6 +101,7 @@ router.patch(
 );
 
 // DELETE /tasks/:id
+/** Delete the owned task and return 204 on success or 404 when absent. */
 router.delete(
   "/:id",
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {

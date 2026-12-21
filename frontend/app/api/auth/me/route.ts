@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/backend";
 
 export const dynamic = "force-dynamic";
 
+/** Resolve the verified current identity and return session information to the browser. */
 export async function GET() {
   try {
     const user = await getCurrentUser();

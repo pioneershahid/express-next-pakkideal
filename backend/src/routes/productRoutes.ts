@@ -6,6 +6,7 @@ import { validateProduct } from "../middleware/validate";
 
 const router = Router();
 
+/** Read the owner?s products, clamp pagination inputs, and return a page with total count. */
 router.get("/", asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const result = await listProducts(req.user!.id);
   const requestedPage = Number(req.query.page);
@@ -15,12 +16,14 @@ router.get("/", asyncHandler(async (req: AuthenticatedRequest, res: Response) =>
   res.json({ data: result.slice(start, start + limit), total: result.length, page, limit });
 }));
 
+/** Find the product using the verified owner and path ID, or return 404. */
 router.get("/:id", asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const product = await getProduct(req.user!.id, req.params.id);
   if (!product) return res.status(404).json({ message: "Product not found" });
   res.json(product);
 }));
 
+/** Validate the product payload, trim text, store the price as supplied minor units and return 201. */
 router.post("/", validateProduct("create"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const product = await createProduct(req.user!.id, {
     name: req.body.name.trim(),
@@ -30,6 +33,7 @@ router.post("/", validateProduct("create"), asyncHandler(async (req: Authenticat
   res.status(201).json(product);
 }));
 
+/** Validate optional fields, update the owner?s record and return the persisted product or 404. */
 router.patch("/:id", validateProduct("update"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const product = await updateProduct(req.user!.id, req.params.id, {
     name: req.body.name?.trim(),
@@ -40,6 +44,7 @@ router.patch("/:id", validateProduct("update"), asyncHandler(async (req: Authent
   res.json(product);
 }));
 
+/** Delete the owner?s product and return an empty 204 or a 404. */
 router.delete("/:id", asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   if (!await deleteProduct(req.user!.id, req.params.id)) {
     return res.status(404).json({ message: "Product not found" });

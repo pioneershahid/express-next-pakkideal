@@ -3,10 +3,12 @@ import { proxy } from "@/lib/backend";
 
 export const dynamic = "force-dynamic";
 
+/** Forward the blogs read to Express using the shared proxy, which supplies the session token and upstream status. */
 export async function GET(req: NextRequest) {
   return proxy(`/api/v1/blogs${req.nextUrl.search}`);
 }
 
+/** Forward the blogs action to Express through the shared proxy with the submitted request data where required. */
 export async function POST(req: NextRequest) {
   return proxy("/api/v1/blogs", { method: "POST", body: await req.text() });
 }

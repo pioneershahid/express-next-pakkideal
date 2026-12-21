@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { categories } from "@/lib/categories";
 
+/** Map the shared category definitions to links so the same IDs can be resolved by category pages. */
 export default function BrowseCategories() {
   return (
     <section className="market-section" id="categories">

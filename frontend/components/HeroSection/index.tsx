@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+/** Render the storefront introduction and links to marketplace actions. */
 export default function Hero() {
   return (
     <section className="market-hero" aria-label="Marketplace introduction">

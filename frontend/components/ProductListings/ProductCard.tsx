@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Product } from "@/lib/types";
 
+/** Render a product from the typed API response and link to its detail page using its encoded ID. */
 export default function ProductCard({ product }: { product: Product }) {
   return (
     <article className="feature-card">

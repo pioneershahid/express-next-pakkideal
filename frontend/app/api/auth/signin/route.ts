@@ -4,6 +4,7 @@ import { InitiateAuthCommand } from "@aws-sdk/client-cognito-identity-provider";
 import { cognitoClient, COGNITO_CLIENT_ID } from "@/lib/cognito";
 import { AUTH_COOKIE_NAME } from "@/lib/backend";
 
+/** Validate origin and credentials, call Cognito USER_PASSWORD_AUTH, then put the returned ID token in an HttpOnly cookie with the session expiry. */
 export async function POST(req: NextRequest) {
   const rejected = rejectCrossOrigin(req.headers);
   if (rejected) return rejected;

@@ -5,10 +5,12 @@ import { ChatMessage } from "../models/chat";
 
 const tableName = process.env.CHAT_TABLE ?? "tasks-dev-chat";
 
+/** Encode the other participant into the message sort-key prefix so a query can select one conversation. */
 function peerPrefix(peerId: string): string {
   return `peer#${encodeURIComponent(peerId)}#`;
 }
 
+/** Map DynamoDB attributes to the typed chat response, converting the stored ID and fields into the API representation. */
 function toMessage(item: Record<string, unknown>): ChatMessage {
   return {
     id: String(item.id),
@@ -19,6 +21,7 @@ function toMessage(item: Record<string, unknown>): ChatMessage {
   };
 }
 
+/** Generate the persisted message identity and timestamp, then write both participant copies atomically. Return the message only after the transaction succeeds. */
 export async function saveMessage(senderId: string, receiverId: string, text: string): Promise<ChatMessage> {
   const message: ChatMessage = { id: randomUUID(), senderId, receiverId, message: text, timestamp: new Date().toISOString() };
   const suffix = `${message.timestamp}#${message.id}`;
@@ -30,6 +33,7 @@ export async function saveMessage(senderId: string, receiverId: string, text: st
   return message;
 }
 
+/** Query the authenticated user?s partition for the selected peer, apply the cursor and limit, and return chronological messages plus the next cursor. */
 export async function listMessages(userId: string, peerId: string, limit: number, before?: string): Promise<{ data: ChatMessage[]; nextCursor: string | null }> {
   const prefix = peerPrefix(peerId);
   const result = await docClient.send(new QueryCommand({
@@ -45,6 +49,7 @@ export async function listMessages(userId: string, peerId: string, limit: number
   return { data: (result.Items ?? []).map(toMessage).reverse(), nextCursor: typeof cursor === "string" ? cursor.slice(prefix.length) : null };
 }
 
+/** Read the caller?s message partition and retain the newest message for each peer to build conversation previews. */
 export async function listConversations(userId: string): Promise<{ peerId: string; lastMessage: ChatMessage }[]> {
   const latest = new Map<string, ChatMessage>();
   let startKey: Record<string, unknown> | undefined;

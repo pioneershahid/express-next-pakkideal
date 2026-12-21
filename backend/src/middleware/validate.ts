@@ -5,6 +5,7 @@ type Mode = "create" | "replace" | "update";
 // create  (POST)  : name required, completed optional
 // replace (PUT)   : name + completed required
 // update  (PATCH) : at least one of name / completed
+/** Return create/update middleware that checks submitted task fields and sends validation errors before the route reaches DynamoDB. */
 export function validateTask(mode: Mode): RequestHandler {
   return (req, res, next) => {
     const { name, completed } = (req.body ?? {}) as {
@@ -39,6 +40,7 @@ export function validateTask(mode: Mode): RequestHandler {
   };
 }
 
+/** Return middleware that validates required and optional product fields according to create or update mode. */
 export function validateProduct(mode: "create" | "update"): RequestHandler {
   return (req, res, next) => {
     const { name, description, price } = req.body ?? {};
@@ -66,6 +68,7 @@ export function validateProduct(mode: "create" | "update"): RequestHandler {
   };
 }
 
+/** Return middleware that checks blog fields for the requested create/update operation before persistence. */
 export function validateBlog(mode: "create" | "update"): RequestHandler {
   return (req, res, next) => {
     const { title, content, category, summary } = req.body ?? {};

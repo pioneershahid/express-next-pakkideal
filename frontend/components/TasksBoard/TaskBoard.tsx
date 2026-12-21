@@ -6,6 +6,7 @@ import { api } from "@/lib/client-api";
 
 type Filter = "all" | "done" | "pending";
 
+/** Initialize browser state from the server-rendered task list. React state controls search, filters, editing and mutation feedback; updating state triggers a rerender. */
 export default function TaskBoard({
   initial,
   initialError,
@@ -47,6 +48,7 @@ export default function TaskBoard({
   }, [filter, query]);
 
   // Mutation helper: busy flag + error handling ek jagah.
+  /** Execute a mutation with shared loading and error state. Finally clears busy even when the network request throws. */
   async function run(action: () => Promise<void>) {
     setBusy(true);
     setError(null);
@@ -60,6 +62,7 @@ export default function TaskBoard({
   }
 
   // CREATE (POST)
+  /** Prevent the default form submission, validate the name, POST JSON to the Next.js handler, then append the persisted task and reset the input. */
   function addTask(e: FormEvent) {
     e.preventDefault();
     if (!newName.trim()) return;
@@ -74,6 +77,7 @@ export default function TaskBoard({
   }
 
   // PARTIAL UPDATE (PATCH): completed toggle
+  /** PATCH only the completed field, then replace the matching task in state with the server response. */
   function toggle(task: Task) {
     run(async () => {
       const updated = await api<Task>(`/api/tasks/${task.id}`, {
@@ -85,6 +89,7 @@ export default function TaskBoard({
   }
 
   // FULL UPDATE (PUT): rename
+  /** PUT the complete editable task fields and exit edit mode after the backend confirms the update. */
   function saveEdit(task: Task) {
     run(async () => {
       const updated = await api<Task>(`/api/tasks/${task.id}`, {
@@ -97,6 +102,7 @@ export default function TaskBoard({
   }
 
   // DELETE
+  /** Wait for DELETE to succeed before removing that ID from the local list. */
   function remove(task: Task) {
     run(async () => {
       await api<void>(`/api/tasks/${task.id}`, { method: "DELETE" });

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/backend";
 import type { User } from "@/lib/types";
 
+/** Verify session on the server and choose the account label based on the verified identity or service error. Render shared links for every page. */
 export default async function Navbar() {
   let user: User | null = null;
   let unavailable = false;

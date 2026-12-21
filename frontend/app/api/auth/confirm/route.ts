@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ConfirmSignUpCommand } from "@aws-sdk/client-cognito-identity-provider";
 import { cognitoClient, COGNITO_CLIENT_ID } from "@/lib/cognito";
 
+/** Validate origin and pass the email and confirmation code to Cognito so the account can sign in. */
 export async function POST(req: NextRequest) {
   const rejected = rejectCrossOrigin(req.headers);
   if (rejected) return rejected;

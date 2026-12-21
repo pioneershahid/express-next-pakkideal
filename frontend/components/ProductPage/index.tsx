@@ -6,6 +6,7 @@ import type { Product } from "@/lib/types";
 import { api } from "@/lib/client-api";
 import ProductForm from "./ProductForm";
 
+/** Load the selected product by encoded ID and render its form after the response arrives; abort the request on cleanup. */
 export default function ProductDetail({ id }: { id: string }) {
   const [product, setProduct] = useState<Product | null>(null);
   const [error, setError] = useState<string | null>(null);

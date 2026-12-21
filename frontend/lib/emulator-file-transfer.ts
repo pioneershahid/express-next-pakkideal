@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 
+/** Encode the complete signed URL into a same-origin relay path so the browser can use HTTPS while the emulator stays on the internal network. */
 export function relayEmulatorFileUrl(url: string): string {
   return `/api/files/transfer?url=${encodeURIComponent(url)}`;
 }
 
+/** Only rewrite successful signed URL responses when the relay is enabled. Preserve the upstream status and validate the expected URL field before returning JSON. */
 export async function adaptEmulatorFileResponse(response: NextResponse, field: "uploadUrl" | "downloadUrl") {
   if (process.env.FILE_RELAY_ENABLED !== "true" || !response.ok) return response;
   const body = await response.json();
@@ -11,6 +13,7 @@ export async function adaptEmulatorFileResponse(response: NextResponse, field: "
   return NextResponse.json({ ...body, [field]: relayEmulatorFileUrl(body[field]) }, { status: response.status });
 }
 
+/** Parse the supplied URL and verify the configured endpoint, bucket, authenticated owner prefix, permitted object filename and signature parameter. Return null if any check fails. */
 export function ownedEmulatorFileUrl(value: string | null, userId: string): URL | null {
   const endpoint = process.env.AWS_ENDPOINT;
   const bucket = process.env.UPLOADS_BUCKET;

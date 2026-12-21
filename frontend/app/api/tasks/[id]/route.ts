@@ -5,11 +5,13 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
 
+/** Await the Next.js dynamic route parameters and encode the task ID before forwarding a read. */
 export async function GET(_req: NextRequest, { params }: Ctx) {
   const { id } = await params;
   return proxy(`/api/v1/tasks/${encodeURIComponent(id)}`);
 }
 
+/** Forward the full editable task representation to Express after extracting the encoded ID. */
 export async function PUT(req: NextRequest, { params }: Ctx) {
   const { id } = await params;
   return proxy(`/api/v1/tasks/${encodeURIComponent(id)}`, {
@@ -18,6 +20,7 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
   });
 }
 
+/** Forward the requested partial update without changing omitted fields. */
 export async function PATCH(req: NextRequest, { params }: Ctx) {
   const { id } = await params;
   return proxy(`/api/v1/tasks/${encodeURIComponent(id)}`, {
@@ -26,6 +29,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   });
 }
 
+/** Forward deletion for the encoded task ID; the backend checks ownership and returns the status. */
 export async function DELETE(_req: NextRequest, { params }: Ctx) {
   const { id } = await params;
   return proxy(`/api/v1/tasks/${encodeURIComponent(id)}`, { method: "DELETE" });

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/client-api";
 import type { Product } from "@/lib/types";
 
+/** Use optional product data to initialize controlled fields for editing; an absent product means create mode. Form state and busy/error flags drive rendering and save/delete actions. */
 export default function ProductForm({ product }: { product?: Product }) {
   const router = useRouter();
   const [name, setName] = useState(product?.name ?? "");
@@ -13,6 +14,7 @@ export default function ProductForm({ product }: { product?: Product }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  /** Prevent the form submission, choose POST or PATCH depending on whether an existing record was supplied, send validated form fields and handle the result or error. */
   async function save(event: FormEvent) {
     event.preventDefault(); setError(null); setMessage(null);
     const amount = Number(price);
@@ -23,6 +25,7 @@ export default function ProductForm({ product }: { product?: Product }) {
       if (product) setMessage("Product updated."); else router.push(`/products/${encodeURIComponent(saved.id)}`);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to save product"); } finally { setBusy(false); }
   }
+  /** Confirm deletion, request DELETE using the encoded resource ID and navigate back to the list after success. */
   async function remove() {
     if (!product || !window.confirm("Delete this product?")) return;
     setBusy(true); setError(null); setMessage(null);

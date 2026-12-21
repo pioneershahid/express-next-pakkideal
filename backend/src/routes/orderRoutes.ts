@@ -6,6 +6,7 @@ import { getProduct } from "../data/products";
 
 const router = Router();
 
+/** Read the owner?s orders and return the requested page and total. */
 router.get("/", asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const result = await listOrders(req.user!.id);
   const requestedPage = Number(req.query.page);
@@ -15,12 +16,14 @@ router.get("/", asyncHandler(async (req: AuthenticatedRequest, res: Response) =>
   res.json({ data: result.slice(start, start + limit), total: result.length, page, limit });
 }));
 
+/** Read the order by its owner and ID; return 404 for a missing record. */
 router.get("/:id", asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const order = await getOrder(req.user!.id, req.params.id);
   if (!order) return res.status(404).json({ message: "Order not found" });
   res.json(order);
 }));
 
+/** Validate the idempotency key and quantity, look up the owned product, calculate the price on the server, and conditionally insert the order. Repeated equivalent requests return the existing order; conflicting inputs return 409. */
 router.post("/", asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const userId = req.user!.id;
   const { productId, quantity } = req.body ?? {};
@@ -42,6 +45,7 @@ router.post("/", asyncHandler(async (req: AuthenticatedRequest, res: Response) =
   res.status(created ? 201 : 200).json(order);
 }));
 
+/** Attempt the permitted cancellation transition for the owner?s order and return the resulting state. */
 router.post("/:id/cancel", asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const order = await cancelOrder(req.user!.id, req.params.id);
   if (!order) return res.status(404).json({ message: "Pending order not found" });

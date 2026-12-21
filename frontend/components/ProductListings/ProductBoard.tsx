@@ -6,6 +6,7 @@ import type { Paginated, Product } from "@/lib/types";
 import { api } from "@/lib/client-api";
 import ProductCard from "./ProductCard";
 
+/** Fetch a page of owned products based on page and retry state. Render loading, error, empty and populated results with links to create or edit. */
 export default function ProductBoard() {
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<Paginated<Product> | null>(null);

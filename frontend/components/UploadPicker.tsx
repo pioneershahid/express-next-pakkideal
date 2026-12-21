@@ -6,6 +6,7 @@ import type { SignedUpload, SignedDownload } from "@/lib/types";
 
 const allowedTypes = ["image/png", "image/jpeg", "image/webp", "image/gif", "application/pdf"];
 
+/** Keep the file selection, upload result and download URL in React state. Request permission through Next.js before transferring bytes to the signed storage destination. */
 export default function UploadPicker() {
   const [file, setFile] = useState<File | null>(null);
   const [key, setKey] = useState("");
@@ -13,6 +14,7 @@ export default function UploadPicker() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  /** Prevent form navigation, request a signed upload URL using the selected file metadata, then send the file bytes with PUT. Update the displayed key only after a successful transfer. */
   async function upload(event: FormEvent) {
     event.preventDefault(); setError(null); setMessage(null); setDownload(null);
     if (!file || !allowedTypes.includes(file.type) || file.size < 1 || file.size > 10 * 1024 * 1024) { setError("Select a supported file between 1 byte and 10 MiB."); return; }
@@ -24,6 +26,7 @@ export default function UploadPicker() {
       setKey(signed.key); setMessage("File uploaded successfully. Retain the object key to download it later.");
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to upload file"); } finally { setBusy(false); }
   }
+  /** Ask the protected API for a signed download URL for the entered object key and surface errors through component state. */
   async function signDownload(event: FormEvent) {
     event.preventDefault(); setError(null); setDownload(null); setBusy(true);
     try { setDownload(await api<SignedDownload>(`/api/files/download-url?key=${encodeURIComponent(key.trim())}`)); }

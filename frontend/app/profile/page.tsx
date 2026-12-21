@@ -5,6 +5,7 @@ import type { User } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+/** Resolve the verified account on the server, show load errors, and render account links behind the authentication wrapper. */
 export default async function ProfilePage() {
   let user: User | null = null;
   let error: string | null = null;

@@ -13,6 +13,7 @@ const userPoolId = process.env.COGNITO_USER_POOL_ID ?? "";
 const clientId = process.env.COGNITO_CLIENT_ID ?? "";
 const endpoint = process.env.AWS_ENDPOINT?.trim() || "";
 
+/** Select the expected JWT issuer from configuration, the emulator endpoint, or the Cognito pool URL. JWT verification compares this value against the signed issuer claim. */
 function getIssuer(): string {
   const configuredIssuer = process.env.COGNITO_ISSUER?.trim();
   if (configuredIssuer) {
@@ -26,6 +27,7 @@ function getIssuer(): string {
 
 let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
 
+/** Lazily construct and reuse the public signing-key resolver. The keys verify the token signature without exposing a private signing key. */
 function getJwks() {
   if (!jwks) {
     // The issuer claim and the network address for fetching keys can differ.
@@ -38,6 +40,7 @@ function getJwks() {
   return jwks;
 }
 
+/** Check signature, issuer, audience, token type and expiry. Return the trusted subject and optional email for downstream authorization. */
 export async function verifyCognitoToken(token: string) {
   if (!userPoolId || !clientId) throw new Error("Cognito configuration is incomplete");
   const { payload } = await jwtVerify(token, getJwks(), {
@@ -54,6 +57,7 @@ export async function verifyCognitoToken(token: string) {
   };
 }
 
+/** Express middleware extracts the Bearer token and verifies it before calling next. Missing credentials return 401, invalid credentials return 403, and verified identity becomes req.user. */
 export async function auth(
   req: AuthenticatedRequest,
   res: Response,

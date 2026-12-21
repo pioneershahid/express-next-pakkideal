@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+/** Render common navigation and policy links within the shared layout. */
 export default function Footer() {
   return (
     <footer className="market-footer">

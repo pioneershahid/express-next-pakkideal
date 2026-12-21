@@ -6,6 +6,7 @@ import { validateBlog } from "../middleware/validate";
 
 const router = Router();
 
+/** Read the owner?s blogs, apply category and text filters, sort by creation date, and slice the requested page. */
 router.get("/", asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   let blogs = await listBlogs(req.user!.id);
   const { q, category, sortDate } = req.query;
@@ -22,12 +23,14 @@ router.get("/", asyncHandler(async (req: AuthenticatedRequest, res: Response) =>
   res.json({ data: blogs.slice(start, start + limit), total: blogs.length, page, limit });
 }));
 
+/** Read the owned blog by ID and return 404 when absent. */
 router.get("/:id", asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const blog = await getBlog(req.user!.id, req.params.id);
   if (!blog) return res.status(404).json({ message: "Blog not found" });
   res.json(blog);
 }));
 
+/** Validate title and content, trim supplied fields and persist a new blog. */
 router.post("/", validateBlog("create"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const blog = await createBlog(req.user!.id, {
     title: req.body.title.trim(),
@@ -38,6 +41,7 @@ router.post("/", validateBlog("create"), asyncHandler(async (req: AuthenticatedR
   res.status(201).json(blog);
 }));
 
+/** Apply validated supplied fields to the owned blog and return the updated record. */
 router.patch("/:id", validateBlog("update"), asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const blog = await updateBlog(req.user!.id, req.params.id, {
     title: req.body.title?.trim(),
@@ -49,6 +53,7 @@ router.patch("/:id", validateBlog("update"), asyncHandler(async (req: Authentica
   res.json(blog);
 }));
 
+/** Delete the owned blog and return 204 or 404. */
 router.delete("/:id", asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   if (!await deleteBlog(req.user!.id, req.params.id)) return res.status(404).json({ message: "Blog not found" });
   res.status(204).send();

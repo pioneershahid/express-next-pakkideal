@@ -19,10 +19,12 @@ const extensions: Record<string, string> = {
   "application/pdf": "pdf",
 };
 
+/** Construct the owner-specific storage key prefix using the identity verified by Express. */
 function ownerPrefix(userId: string): string {
   return `uploads/${encodeURIComponent(userId)}/`;
 }
 
+/** Validate MIME type and declared size, generate an owner-specific object key and sign the PUT command including content type and length. Return the URL and metadata without uploading bytes. */
 router.post("/signed-url", asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   if (!bucket) return res.status(503).json({ message: "File storage is not configured" });
   const { contentType, size } = req.body ?? {};
@@ -37,6 +39,7 @@ router.post("/signed-url", asyncHandler(async (req: AuthenticatedRequest, res: R
   res.json({ key, uploadUrl, method: "PUT", headers: { "Content-Type": contentType }, expiresIn });
 }));
 
+/** Verify the requested object key belongs to the caller, then sign a temporary GET URL. Invalid or foreign keys return 404. */
 router.get("/download-url", asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   if (!bucket) return res.status(503).json({ message: "File storage is not configured" });
   const key = req.query.key;

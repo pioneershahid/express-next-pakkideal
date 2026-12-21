@@ -6,6 +6,7 @@ import { ownedEmulatorFileUrl } from "@/lib/emulator-file-transfer";
 export const dynamic = "force-dynamic";
 const MAX_BYTES = 10 * 1024 * 1024;
 
+/** Require an enabled relay and verified user, validate the owner-specific signed URL, then forward PUT bytes or stream the GET response. Check upload origin, length and metadata before the network call. */
 async function transfer(req: NextRequest) {
   if (process.env.FILE_RELAY_ENABLED !== "true") return NextResponse.json({ message: "File relay unavailable" }, { status: 404 });
   if (req.method === "PUT") {

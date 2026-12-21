@@ -10,14 +10,17 @@ const router = Router();
 const socketPath = "/api/v1/chat/socket.io";
 type SendResult = { message: ChatMessage } | { error: string };
 
+/** Check that a peer ID is a valid bounded string and differs from the verified caller ID. */
 function validPeer(peerId: unknown, userId: string): peerId is string {
   return typeof peerId === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(peerId) && peerId !== userId;
 }
 
+/** Return the authenticated user?s conversation summaries. */
 router.get("/conversations", asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   res.json({ data: await listConversations(req.user!.id) });
 }));
 
+/** Validate the peer and pagination cursor, clamp the requested limit, and read the caller?s message history. */
 router.get("/conversations/:peerId/messages", asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const userId = req.user!.id;
   const peerId = req.params.peerId;
@@ -30,11 +33,13 @@ router.get("/conversations/:peerId/messages", asyncHandler(async (req: Authentic
   res.json(await listMessages(userId, peerId, limit, before));
 }));
 
+/** Extract the session token from the handshake cookie header for subsequent signature verification. */
 function cookieToken(cookie: string | undefined): string | undefined {
   const value = cookie?.split(";").map((part) => part.trim()).find((part) => part.startsWith("tasks_id_token="));
   return value ? decodeURIComponent(value.slice("tasks_id_token=".length)) : undefined;
 }
 
+/** Mount Socket.IO on the existing HTTP server, enforce allowed origins and verify the handshake token. Join the verified user's room, persist private messages before delivery, and enforce token expiry. */
 export function attachChat(server: HttpServer, origins: string[]) {
   const io = new Server(server, {
     path: socketPath,

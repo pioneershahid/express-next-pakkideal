@@ -216,6 +216,20 @@ This produces a footer at the bottom of short pages and after the content of lon
 - Pending: live Cognito registration/confirmation, login, reload, logout, expiration and invalid-session testing with actual configured resources. Token renewal/refresh, password reset/change, MFA, social login and profile attribute editing depend on product requirements and are not implemented. Use Cognito for credentials; design a user profile table only for additional application-specific data.
 - Pending: locations, public search, seller identity, business-specific privacy/terms. They require the corresponding catalogue and legal content decisions described in Section 2.
 
+
+### 4.5 Correcting the Tasks authentication error
+
+The shared ALB previously routed the website path /tasks directly to Express. A navigation request carries the HttpOnly Cognito cookie, while Express expects an Authorization Bearer header. Removing /tasks and /tasks/* from the general ALB backend rule in infra/alb.tf lets Next.js render the Tasks page and forward the token through backendFetch. The API hostname still sends every path to Express. The versioned /api/v1 paths remain available for the API and Socket.IO.
+
+| Request | Expected destination | Anonymous result |
+|---|---|---|
+| https://tasks.example.com/tasks | Next.js page | 200 with sign-in form |
+| https://tasks.example.com/api/tasks | Next.js proxy, then Express | 401 |
+| https://api.example.com/tasks | Express legacy API | 401 |
+| https://tasks.example.com/api/v1/tasks | Express versioned API | 401 |
+
+Learning exercise: open the Tasks page, sign in, inspect the browser Network request to /api/tasks, then follow the comments in frontend/lib/backend.ts, backend/src/middleware/auth.ts and backend/src/data/tasks.ts. The server attaches the token; the browser JavaScript does not read it. Test the public page, anonymous API rejection and authenticated list using the local emulator after any ALB change.
+
 ## 5. Step 6B — Products and listing creation (implemented private MVP)
 
 ### 5.1 Understand the complete flow
@@ -373,3 +387,53 @@ Start by reading the backend route and data module, then the matching Next.js `r
 The debugger's `ResourceNotFoundException` errors were caused by missing product, blog, order and chat DynamoDB tables. The deployed local Tasks stack now provisions those tables, the private uploads bucket and the corresponding IAM/task environment variables. The Floci private discovery namespace is `tasks-dev.internal`; `backend.tasks-dev.internal:3000` avoids a conflicting older HTTP-only namespace. The deployed frontend uses the same server-side proxy flow as local development.
 
 The Floci HTTPS deployment enables `FILE_RELAY_ENABLED=true` and passes `UPLOADS_BUCKET` to Next.js. Its browser file URLs are rewritten to `/api/files/transfer`, which verifies the Cognito identity, exact emulator endpoint, bucket, owner-scoped key and signature metadata before forwarding the signed upload/download internally. The PUT checks same-origin, declared length and 10 MiB size; downloads are delivered as attachments. The relay is disabled for AWS and ordinary local debugger development, which retain direct signed S3 URLs. This avoids browser mixed-content and LAN DNS issues without changing the workstation certificate store.
+
+
+## 12. Marketplace benchmark and next implementation decisions
+
+PakkiDeal currently has a private seller workspace and a public storefront shell. Use these working marketplace workflows to guide the next increments while keeping the existing application design.
+
+| Benchmark | Current PakkiDeal gap | Planned implementation |
+|---|---|---|
+| DoneDeal and Adverts.ie allow visitors to browse categories and search available listings. | Products are caller-owned; the homepage has category navigation and a catalogue placeholder. | Public listing read model, category pages, search, filters and pagination. |
+| DoneDeal provides a place-ad workflow with price, location and photographs, then manages ads from an account dashboard. | Private product CRUD and standalone file uploads exist. | Listing publication lifecycle, currency, location and authorized product media. |
+| eBay provides watchlists, listing management and account history. | Profile, messages and orders exist as private features. | Saved listings, seller workspace, buyer/seller history and notification preferences. |
+
+Sources: [DoneDeal introduction](https://hello.donedeal.ie/hc/en-us/articles/202755791-Introduction-to-DoneDeal), [DoneDeal listing workflow](https://hello.donedeal.ie/hc/en-us/articles/201251851-How-to-place-an-ad), [Adverts.ie](https://www.adverts.ie/), [eBay profile](https://www.ebay.com/help/selling/selling/ebay-profile-page?id=5185).
+
+### 12.1 Public marketplace catalogue (next priority; relates to Step 6B)
+
+1. Decide the listing fields with examples: title, description, category, condition, amount and currency, location, seller display name, image references, and draft/published/sold/withdrawn status. Keep private user information out of public responses.
+2. Add a public read contract and DynamoDB access patterns for published listings by category and date. Choose bounded pagination and a search strategy. Keep seller create/update/delete endpoints protected and enforce ownership.
+3. Implement and test publication transitions, including an unpublished item, a published item, a withdrawn item and requests from a different owner. Verify anonymous visitors can only retrieve published records.
+4. Add corresponding Next.js API handlers, a category route, storefront list and listing detail. Build filters and loading/empty/error states from real response data. Use the existing typed client API and proxy helpers.
+5. Improve navigation with Browse categories, Place listing and My account; put seller tools, messages, orders, files and Tasks in the authenticated account area. Test navigation logged out and logged in. Maintain the existing routes while moving links.
+
+### 12.2 Listing media and seller dashboard (Step 6C)
+
+1. Attach authorized file keys to each listing and validate ownership server-side. Define public access through a separate approved image delivery strategy.
+2. Build photo selection, preview, upload progress and removal; only publish a listing when mandatory fields and media checks pass.
+3. Add draft, active, sold and withdrawn views to My listings. Test edit, publish, withdraw and ownership across two accounts.
+
+### 12.3 Buyer interactions, saved listings and chat (Steps 6E and 6F)
+
+1. Add a saved-listing model keyed by the verified buyer and listing. Support save/remove and a private saved-items page. Decide notification rules for saved searches later.
+2. Expose a safe public seller identity on published records, then connect a Contact seller action to the existing chat peer route. Add conversation access rules, block/report, and moderation decisions before public discovery.
+3. Redesign orders around independent buyer and seller IDs plus an immutable price/currency snapshot. Define inventory and conditional state transitions. Test that strangers cannot view orders and that buyers cannot order their own listings.
+4. Follow Step 6G for mock provider tests, signed webhooks and Stripe test-mode integration once the transaction model is decided.
+
+### 12.4 Code-reading checklist
+
+Read one function at a time, beginning with TasksPage, TaskBoard, client api, GET/POST/PUT/PATCH/DELETE handlers, backendFetch, proxy, getCurrentUser, auth, verifyCognitoToken, and the five data functions in backend/src/data/tasks.ts. For each, identify its arguments, awaited operations, return value, error behavior, and whether it runs in the browser or on the server. Repeat this exercise for products, files, blogs, orders and chat as you implement the milestones above.
+
+### 12.5 Original request completion audit (21 December 2026)
+
+| Item | Status | Evidence / remaining work |
+|---|---|---|
+| Tasks authentication | Fixed and deployed | ALB priority 10 excludes the website Tasks route; anonymous page and authenticated API returned 200, anonymous API returned 401. |
+| Marketplace benchmark | Documented | Section 12 compares DoneDeal, Adverts.ie and eBay workflows. |
+| Current setup | Working private feature foundation | Public storefront catalogue and buyer/seller workflows require the backend contracts in 12.1?12.3. |
+| Learning comments | Expanded | Named functions across active frontend and backend, plus Express route handlers, now include explanations of inputs, state, validation, persistence and results. |
+| Future implementation | Pending | Follow sections 12.1?12.3, then the payments steps in section 10. Run end-to-end feature acceptance tests after each increment. |
+
+Additional technical follow-up: replace in-memory list pagination with bounded DynamoDB cursor queries for large datasets; Tasks currently queries only one DynamoDB page. Review conditional task update/delete operations for concurrent deletion. Decide token refresh and account recovery UX, then test expired sessions and reconnect. Keep these changes in later increments with their corresponding feature tests.

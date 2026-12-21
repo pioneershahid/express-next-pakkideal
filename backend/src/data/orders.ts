@@ -4,6 +4,7 @@ import { Order } from "../models/orders";
 const tableName = process.env.ORDERS_TABLE ?? "tasks-dev-orders";
 type OrderInput = Pick<Order, "productId" | "quantity" | "unitPrice" | "totalPrice">;
 
+/** Map DynamoDB attributes to the typed order response, converting the stored ID and fields into the API representation. */
 function toOrder(item: Record<string, unknown>): Order {
   return {
     id: String(item.orderId),
@@ -17,6 +18,7 @@ function toOrder(item: Record<string, unknown>): Order {
   };
 }
 
+/** Query the authenticated user?s partition, following DynamoDB continuation keys until all order records have been read and converted. */
 export async function listOrders(userId: string): Promise<Order[]> {
   const orders: Order[] = [];
   let startKey: Record<string, unknown> | undefined;
@@ -33,12 +35,14 @@ export async function listOrders(userId: string): Promise<Order[]> {
   return orders;
 }
 
+/** Read the order using the authenticated owner and order ID as a composite key; use a consistent read and return null for a missing record. */
 export async function getOrder(userId: string, orderId: string): Promise<Order | null> {
   const result = await docClient.send(new GetCommand({ TableName: tableName, Key: { userId, orderId }, ConsistentRead: true }));
   return result.Item ? toOrder(result.Item) : null;
 }
 
 // The caller-supplied idempotency key identifies an order within its owner partition.
+/** Conditionally insert a pending order using the request idempotency key as its ID. On a duplicate, read the existing record and return it with created=false. */
 export async function createOrder(userId: string, orderId: string, input: OrderInput): Promise<{ order: Order; created: boolean }> {
   const item = { userId, orderId, ...input, status: "pending", createdAt: new Date().toISOString() };
   try {
@@ -52,6 +56,7 @@ export async function createOrder(userId: string, orderId: string, input: OrderI
   }
 }
 
+/** Conditionally transition pending or already cancelled orders to cancelled and return the updated record. A failed state condition returns null; other failures propagate. */
 export async function cancelOrder(userId: string, orderId: string): Promise<Order | null> {
   try {
     const result = await docClient.send(new UpdateCommand({

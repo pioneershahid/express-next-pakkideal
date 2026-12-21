@@ -1,4 +1,5 @@
 // Client-side JSON requests go through the same-origin Next.js API handlers.
+/** Send a same-origin request from the browser; its session cookie travels automatically. The generic T describes the expected response; unsuccessful HTTP statuses become exceptions for component error handling. */
 export async function api<T>(url: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");

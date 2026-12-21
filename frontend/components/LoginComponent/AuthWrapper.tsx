@@ -4,11 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import AuthForm from "./AuthForm";
 
+/** Render authenticated children when a verified user email is available; otherwise render the authentication form. Refresh the server page after session changes. */
 export default function AuthWrapper({ userEmail, children }: { userEmail: string | null; children: React.ReactNode }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /** Call the same-origin sign-out handler to clear the session cookie and refresh server-rendered identity and content. */
   async function handleSignOut() {
     setBusy(true);
     setError(null);

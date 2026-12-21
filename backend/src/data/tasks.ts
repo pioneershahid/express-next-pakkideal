@@ -21,6 +21,7 @@ import { Task } from "../models/task";
 
 const tableName = process.env.TASKS_TABLE ?? "tasks-dev-tasks";
 
+/** Convert the DynamoDB item into the public Task contract, including mapping taskId to id. */
 function toTask(item: Record<string, unknown>): Task {
   return {
     id: String(item.taskId),
@@ -31,6 +32,7 @@ function toTask(item: Record<string, unknown>): Task {
   };
 }
 
+/** Query the partition containing the authenticated user?s tasks and map each record into the API model. The user ID comes from the verified token. */
 export async function listTasks(userId: string): Promise<Task[]> {
   const res = await docClient.send(
     new QueryCommand({
@@ -42,6 +44,7 @@ export async function listTasks(userId: string): Promise<Task[]> {
   return (res.Items ?? []).map(toTask);
 }
 
+/** Read one record by its composite key of userId and taskId. A missing item is represented by null. */
 export async function getTask(userId: string, taskId: string): Promise<Task | null> {
   const res = await docClient.send(
     new GetCommand({
@@ -52,6 +55,7 @@ export async function getTask(userId: string, taskId: string): Promise<Task | nu
   return res.Item ? toTask(res.Item) : null;
 }
 
+/** Generate a unique ID and UTC creation time, persist the record, and return the resulting API model after the write succeeds. */
 export async function createTask(
   userId: string,
   name: string,
@@ -71,6 +75,7 @@ export async function createTask(
   return { id: taskId, userId, name, completed, createdAt };
 }
 
+/** Check ownership using the composite key, build a DynamoDB SET expression for supplied fields, and return the updated record. Undefined fields are omitted for partial updates. */
 export async function updateTask(
   userId: string,
   taskId: string,
@@ -109,6 +114,7 @@ export async function updateTask(
   return res.Attributes ? toTask(res.Attributes) : null;
 }
 
+/** Check that the caller owns the task using its composite key, delete the record, and return whether it was found. */
 export async function deleteTask(userId: string, taskId: string): Promise<boolean> {
   const existing = await getTask(userId, taskId);
   if (!existing) return false;

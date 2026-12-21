@@ -5,6 +5,7 @@ import type { PaginatedTasks } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+/** Resolve the verified user before reading tasks. Pass the server-fetched list to the client board as initial state, and render the authentication wrapper when no session exists. */
 export default async function TasksPage() {
   let userEmail: string | null = null;
   let initial: PaginatedTasks = { data: [], total: 0, page: 1, limit: 100 };

@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   description: "Browse categories and manage your marketplace listings",
 };
 
+/** Wrap all App Router pages in the shared document structure, header, main content and footer. Children represents the active route. */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">

@@ -5,6 +5,7 @@ import { Blog } from "../models/blogs";
 type BlogInput = Pick<Blog, "title" | "content" | "category" | "summary">;
 const tableName = process.env.BLOGS_TABLE ?? "tasks-dev-blogs";
 
+/** Map DynamoDB attributes to the typed blog response, converting the stored ID and fields into the API representation. */
 function toBlog(item: Record<string, unknown>): Blog {
   return {
     id: String(item.blogId),
@@ -18,6 +19,7 @@ function toBlog(item: Record<string, unknown>): Blog {
   };
 }
 
+/** Query the authenticated user?s partition, following DynamoDB continuation keys until all blog records have been read and converted. */
 export async function listBlogs(userId: string): Promise<Blog[]> {
   const blogs: Blog[] = [];
   let startKey: Record<string, unknown> | undefined;
@@ -34,17 +36,20 @@ export async function listBlogs(userId: string): Promise<Blog[]> {
   return blogs;
 }
 
+/** Read one blog using its owner ID and resource ID as the composite key; return null when no item exists. */
 export async function getBlog(userId: string, blogId: string): Promise<Blog | null> {
   const result = await docClient.send(new GetCommand({ TableName: tableName, Key: { userId, blogId } }));
   return result.Item ? toBlog(result.Item) : null;
 }
 
+/** Generate the resource ID and timestamp, persist the validated blog fields, and return the stored representation. */
 export async function createBlog(userId: string, input: BlogInput): Promise<Blog> {
   const item = { userId, blogId: randomUUID(), ...input, createdAt: new Date().toISOString() };
   await docClient.send(new PutCommand({ TableName: tableName, Item: item, ConditionExpression: "attribute_not_exists(blogId)" }));
   return toBlog(item);
 }
 
+/** Build a DynamoDB update expression from the supplied fields, preserving omitted fields, and return the updated blog record. */
 export async function updateBlog(userId: string, blogId: string, updates: Partial<BlogInput>): Promise<Blog | null> {
   const expressions = ["updatedAt = :updatedAt"];
   const names: Record<string, string> = {};
@@ -73,6 +78,7 @@ export async function updateBlog(userId: string, blogId: string, updates: Partia
   }
 }
 
+/** Delete the resource using the authenticated owner and blog ID, then report whether the record existed. */
 export async function deleteBlog(userId: string, blogId: string): Promise<boolean> {
   try {
     await docClient.send(new DeleteCommand({ TableName: tableName, Key: { userId, blogId }, ConditionExpression: "attribute_exists(blogId)" }));

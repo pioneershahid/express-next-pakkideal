@@ -5,11 +5,13 @@ import { io, type Socket } from "socket.io-client";
 import { api } from "@/lib/client-api";
 import type { ChatHistory, ChatMessage, Conversation } from "@/lib/types";
 
+/** Build a map keyed by message ID so REST history, socket events and acknowledgements can be combined without duplicates; sort by timestamp and ID for stable display. */
 function mergeMessages(existing: ChatMessage[], incoming: ChatMessage[]) {
   const byId = new Map([...existing, ...incoming].map((message) => [message.id, message]));
   return Array.from(byId.values()).sort((a, b) => a.timestamp.localeCompare(b.timestamp) || a.id.localeCompare(b.id));
 }
 
+/** Manage selected peer, conversation summaries, paginated history, socket connection and sending states. Effects subscribe to updates and clean up timers, listeners and requests when the component changes. */
 export default function ChatBoard({ userId, initialPeer = "" }: { userId: string; initialPeer?: string }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [peer, setPeer] = useState(initialPeer); const [peerInput, setPeerInput] = useState(initialPeer);
@@ -18,6 +20,7 @@ export default function ChatBoard({ userId, initialPeer = "" }: { userId: string
   const [busy, setBusy] = useState(false); const [loading, setLoading] = useState(false); const [error, setError] = useState<string | null>(null);
   const socketRef = useRef<Socket | null>(null); const peerRef = useRef(initialPeer);
 
+  /** Validate the peer ID and reject the current user as a recipient. Update both the ref used by asynchronous callbacks and the state used to render the selected conversation. */
   function selectPeer(value: string) {
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(value) || value === userId) { setError("Enter another user's valid account ID."); return; }
     peerRef.current = value; setPeer(value); setError(null);
@@ -27,6 +30,7 @@ export default function ChatBoard({ userId, initialPeer = "" }: { userId: string
     const origin = process.env.NEXT_PUBLIC_CHAT_ORIGIN || window.location.origin;
     const socket = io(origin, { path: "/api/v1/chat/socket.io", transports: ["websocket"], withCredentials: true });
     socketRef.current = socket;
+    /** Fetch the verified user?s conversation summaries, update state if the request remains active, and ignore errors after cleanup aborts the request. */
     async function refreshConversations() {
       try { const result = await api<{ data: Conversation[] }>("/api/chat/conversations", { signal: controller.signal }); if (!controller.signal.aborted) setConversations(result.data); }
       catch (e) { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "Unable to load conversations"); }
@@ -48,6 +52,7 @@ export default function ChatBoard({ userId, initialPeer = "" }: { userId: string
   useEffect(() => {
     peerRef.current = peer; setMessages([]); setCursor(null); if (!peer) return;
     const controller = new AbortController(); let first = true; setLoading(true);
+    /** Fetch the newest message page for the selected peer, merge by ID, and initialize the older-history cursor only on the first successful load. */
     async function refreshHistory() {
       try {
         const history = await api<ChatHistory>(`/api/chat/conversations/${encodeURIComponent(peer)}/messages?limit=50`, { signal: controller.signal });
@@ -62,11 +67,13 @@ export default function ChatBoard({ userId, initialPeer = "" }: { userId: string
     return () => { controller.abort(); clearInterval(timer); window.removeEventListener("focus", refreshHistory); socket?.off("connect", refreshHistory); };
   }, [peer]);
 
+  /** Use the current cursor to request earlier messages. Capture the selected peer before awaiting so a late response cannot overwrite a different conversation. */
   async function older() {
     if (!cursor || !peer) return; const activePeer = peer; setLoading(true); setError(null);
     try { const history = await api<ChatHistory>(`/api/chat/conversations/${encodeURIComponent(activePeer)}/messages?limit=50&before=${encodeURIComponent(cursor)}`); if (peerRef.current === activePeer) { setMessages((old) => mergeMessages(old, history.data)); setCursor(history.nextCursor); } }
     catch (e) { if (peerRef.current === activePeer) setError(e instanceof Error ? e.message : "Unable to load messages"); } finally { if (peerRef.current === activePeer) setLoading(false); }
   }
+  /** Validate text and connection, emit the private message with a timeout, then merge the persisted acknowledgement into state. Clear input after confirmation; reconcile history if acknowledgement fails. */
   async function send(event: FormEvent) {
     event.preventDefault(); const socket = socketRef.current; if (!socket?.connected || !peer || !text.trim()) return;
     const activePeer = peer; setBusy(true); setError(null);

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+/** Render the storefront listing placeholder until the public catalogue contract exists. */
 export default function ProductListings() {
   return (
     <section className="market-section">

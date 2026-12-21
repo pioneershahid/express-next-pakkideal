@@ -4,6 +4,7 @@ import { useState } from "react";
 
 type Mode = "signin" | "signup" | "confirm";
 
+/** Manage authentication mode, credentials, confirmation code, loading and feedback in controlled React state. */
 export default function AuthForm({ onSuccess }: { onSuccess: () => void }) {
   const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
@@ -13,6 +14,7 @@ export default function AuthForm({ onSuccess }: { onSuccess: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  /** Prevent form navigation, select the authentication endpoint for the current mode, send the form values and update the UI after the response. */
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
