@@ -22,10 +22,10 @@ export default function ProductBoard() {
   }, [page, retry]);
   return (
     <section>
-      <div className="feature-toolbar"><h2>My products</h2><Link className="market-action" href="/products/new">Create product</Link></div>
+      <div className="feature-toolbar"><h2>Your listings</h2><Link className="market-action" href="/products/new">Place listing</Link></div>
       {error && <div className="error" role="alert">{error} <button onClick={() => setRetry((value) => value + 1)}>Retry</button></div>}
       {!result && !error && <p>Loading products...</p>}
-      {result && (result.data.length === 0 ? <p className="market-empty">No products on this page.</p> : <div className="feature-grid">{result.data.map((product) => <ProductCard key={product.id} product={product} />)}</div>)}
+      {result && (result.data.length === 0 ? <div className="market-empty empty-state"><h3>No listings yet</h3><p>Start selling by creating your first listing.</p><Link className="market-action" href="/products/new">Place listing</Link></div> : <div className="feature-grid">{result.data.map((product) => <ProductCard key={product.id} product={product} />)}</div>)}
       {result && <div className="feature-pagination"><button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page} · {result.total} products</span><button disabled={page * result.limit >= result.total} onClick={() => setPage(page + 1)}>Next</button></div>}
     </section>
   );

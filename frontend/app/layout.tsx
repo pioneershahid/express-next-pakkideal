@@ -4,8 +4,8 @@ import Footer from "@/components/Footer";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "PakkiDeal Marketplace",
-  description: "Browse categories and manage your marketplace listings",
+  title: { default: "PakkiDeal ? Buy local, sell simply", template: "%s | PakkiDeal" },
+  description: "Discover pre-loved finds, browse local marketplace listings, contact sellers and negotiate your next great deal.",
 };
 
 /** Wrap all App Router pages in the shared document structure, header, main content and footer. Children represents the active route. */

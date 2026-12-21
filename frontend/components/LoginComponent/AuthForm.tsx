@@ -61,7 +61,7 @@ export default function AuthForm({ onSuccess }: { onSuccess: () => void }) {
   }
 
   return (
-    <section style={{ maxWidth: 400, marginTop: "1.5rem" }}>
+    <section className="auth-panel">
       <h2>
         {mode === "signin" && "Sign In"}
         {mode === "signup" && "Create Account"}
@@ -71,7 +71,7 @@ export default function AuthForm({ onSuccess }: { onSuccess: () => void }) {
       {message && <p style={{ color: "green", marginBottom: "0.75rem" }}>{message}</p>}
       {error && <p style={{ color: "crimson", marginBottom: "0.75rem" }}>{error}</p>}
 
-      <form onSubmit={handleSubmit} style={{ display: "grid", gap: "0.75rem" }}>
+      <form onSubmit={handleSubmit} className="feature-form">
         <input
           type="email"
           placeholder="Email"
@@ -111,9 +111,9 @@ export default function AuthForm({ onSuccess }: { onSuccess: () => void }) {
         </button>
       </form>
 
-      <div style={{ marginTop: "1rem", display: "flex", gap: "1rem", fontSize: "0.9rem" }}>
+      <div className="auth-links">
         {mode !== "signin" && (
-          <button type="button" onClick={() => setMode("signin")}>
+          <button className="secondary-button" type="button" onClick={() => setMode("signin")}>
             Back to Sign In
           </button>
         )}

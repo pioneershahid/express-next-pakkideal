@@ -28,9 +28,9 @@ export default function AuthWrapper({ userEmail, children }: { userEmail: string
   if (!userEmail) return <AuthForm onSuccess={() => router.refresh()} />;
   return (
     <div>
-      <div className="feature-toolbar">
+      <div className="session-toolbar feature-toolbar">
         <span className="muted">Signed in as {userEmail}</span>
-        <button type="button" onClick={handleSignOut} disabled={busy}>{busy ? "Signing out..." : "Sign Out"}</button>
+        <button className="secondary-button" type="button" onClick={handleSignOut} disabled={busy}>{busy ? "Signing out..." : "Sign Out"}</button>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       {children}

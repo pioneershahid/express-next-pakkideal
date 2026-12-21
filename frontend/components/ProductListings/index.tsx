@@ -1,3 +1,3 @@
 import Catalogue from "./Catalogue";
-/** Render the live public catalogue on the storefront. */
-export default function ProductListings() { return <Catalogue />; }
+/** Show the newest published products on the storefront. */
+export default function ProductListings() { return <Catalogue preview/>; }
