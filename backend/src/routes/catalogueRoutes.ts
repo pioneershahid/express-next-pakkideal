@@ -51,7 +51,7 @@ router.get("/:sellerId/:id", asyncHandler(async (req, res) => {
   if (!product || product.status !== "available") return res.status(404).json({ message: "Listing unavailable" });
   const profile = await getRecord(product.userId, "profile");
   const reviews = (await listRecords(product.userId, "review#")).slice(-20).map(({ rating, comment, createdAt }) => ({ rating, comment, createdAt }));
-  res.json({ ...publicListing(product), sellerName: profile?.displayName ?? "PakkiDeal seller", reviews });
+  res.json({ ...publicListing(product), sellerName: profile?.displayName ?? "PakkiDeal seller", sellerPhoto: Boolean(profile?.photoKey), reviews });
 }));
 /** Stream a photo only when its key is attached to the available listing; the bucket remains private. */
 router.get("/:sellerId/:id/images/:index", asyncHandler(async (req, res) => {
@@ -66,5 +66,16 @@ router.get("/:sellerId/:id/images/:index", asyncHandler(async (req, res) => {
     res.set({ "Content-Type": contentType, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" });
     result.Body.on("error", () => res.destroy()); result.Body.pipe(res);
   } catch (error) { if (error instanceof Error && ["NoSuchKey", "NotFound"].includes(error.name)) return res.status(404).end(); throw error; }
+}));
+/** Serve a seller's chosen public profile image only in the context of an available listing. */
+router.get("/:sellerId/:id/seller-photo", asyncHandler(async (req, res) => {
+  const product = await getProduct(req.params.sellerId, req.params.id);
+  if (product?.status !== "available" || !process.env.UPLOADS_BUCKET) return res.status(404).end();
+  const profile = await getRecord(product.userId, "profile"); const key = profile?.photoKey;
+  if (typeof key !== "string" || !key.startsWith("uploads/" + encodeURIComponent(product.userId) + "/")) return res.status(404).end();
+  try { const result = await storage.send(new GetObjectCommand({Bucket:process.env.UPLOADS_BUCKET,Key:key}));
+    if (!result.ContentType || !["image/jpeg","image/png","image/webp","image/gif"].includes(result.ContentType) || !(result.Body instanceof Readable)) return res.status(404).end();
+    res.set({"Content-Type":result.ContentType,"X-Content-Type-Options":"nosniff","Cache-Control":"no-store"}); result.Body.on("error",()=>res.destroy()); result.Body.pipe(res);
+  } catch(error) {if(error instanceof Error && ["NoSuchKey","NotFound"].includes(error.name)) return res.status(404).end();throw error;}
 }));
 export default router;

@@ -13,9 +13,9 @@ describe("Product form", () => {
     render(<ProductForm />);
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Camera" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Used camera" } });
-    fireEvent.change(screen.getByLabelText("Price (minor units)"), { target: { value: "2500" } });
+    fireEvent.change(screen.getByLabelText("Price (EUR)"), { target: { value: "25.00" } });
     fireEvent.click(screen.getByRole("button", { name: "Create product" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/products/product-1"));
-    expect(request).toHaveBeenCalledWith("/api/products", expect.objectContaining({ method: "POST", body: JSON.stringify({ name: "Camera", description: "Used camera", price: 2500 }) }));
+    expect(request).toHaveBeenCalledWith("/api/products", expect.objectContaining({ method: "POST", body: JSON.stringify({ name: "Camera", description: "Used camera", price: 2500, category: "other", condition: "good", status: "draft", imageKeys: [] }) }));
   });
 });

@@ -11,6 +11,7 @@ import orderRoutes from "./routes/orderRoutes";
 import fileRoutes from "./routes/fileRoute";
 import chatRoutes, { attachChat } from "./routes/chatRoute";
 import { logger } from "./middleware/logger";
+import { marketplaceRateLimit } from "./middleware/rateLimit";
 import { auth } from "./middleware/auth";
 import { notFound, errorHandler } from "./middleware/errorHandler";
 
@@ -33,7 +34,7 @@ app.get("/health", (_req, res) => {
 // Keep the original task URL available during the versioned API migration.
 app.use(["/tasks", "/api/v1/tasks"], auth, taskRoutes);
 app.use("/api/v1/catalogue", catalogueRoutes);
-app.use("/api/v1/marketplace", auth, marketplaceRoutes);
+app.use("/api/v1/marketplace", auth, marketplaceRateLimit(120, 60000), marketplaceRoutes);
 app.use("/api/v1/products", auth, productRoutes);
 app.use("/api/v1/users", auth, userRoutes);
 app.use("/api/v1/blogs", auth, blogRoutes);

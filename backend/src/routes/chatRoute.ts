@@ -69,8 +69,11 @@ export function attachChat(server: HttpServer, origins: string[]) {
     const expiry = setTimeout(() => socket.disconnect(true), Math.max(0, Math.min(expiresAt - Date.now(), 2147483647)));
     socket.on("disconnect", () => clearTimeout(expiry));
 
+    let sent = 0; let windowStart = Date.now();
     socket.on("private_chat", async (payload: unknown, acknowledge?: (result: SendResult) => void) => {
       const reply = typeof acknowledge === "function" ? acknowledge : () => {};
+      if (Date.now() - windowStart >= 60000) { windowStart = Date.now(); sent = 0; }
+      if (++sent > 30) return reply({ error: "Message rate limit reached" });
       if (Date.now() >= expiresAt) { reply({ error: "Token expired" }); socket.disconnect(true); return; }
       if (!payload || typeof payload !== "object") return reply({ error: "Invalid message" });
       const { to_user, message } = payload as { to_user?: unknown; message?: unknown };

@@ -1,6 +1,6 @@
-import FeaturePage from "@/components/FeaturePage";
+﻿import { redirect } from "next/navigation";
 
-/** Render the profile/bid route using its feature component. The page supplies the feature?s initial view. */
+/** Preserve the original bid URL by forwarding it to the implemented negotiation workspace. */
 export default function BidsPage() {
-  return <FeaturePage title="Bids"><p>Bidding requires a separate backend contract and is not available yet.</p></FeaturePage>;
+  redirect("/offers");
 }

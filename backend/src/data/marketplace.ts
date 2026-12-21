@@ -86,3 +86,11 @@ export async function blocked(first: string, second: string) {
   const [a, b] = await Promise.all([getRecord(first, "block#" + second), getRecord(second, "block#" + first)]);
   return Boolean(a || b);
 }
+
+/** The seller can attach shipment details to an accepted deal. Update both participant copies with version checks. */
+export async function shipOffer(userId: string, offer: Offer, carrier: string, trackingNumber: string): Promise<Offer | null> {
+  if (offer.sellerId !== userId || offer.status !== "accepted") return null;
+  const next = { ...offer, shipment: { carrier, trackingNumber, shippedAt: new Date().toISOString() }, version: offer.version + 1, updatedAt: new Date().toISOString() };
+  await docClient.send(new TransactWriteCommand({ TransactItems: [offer.buyerId, offer.sellerId].map(participant => ({ Put: { TableName: table, Item: { userId: participant, recordKey: offerKey(offer.id), offer: next }, ConditionExpression: "#offer.#version = :version", ExpressionAttributeNames: { "#offer": "offer", "#version": "version" }, ExpressionAttributeValues: { ":version": offer.version } } })) }));
+  return next;
+}

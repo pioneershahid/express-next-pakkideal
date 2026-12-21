@@ -10,4 +10,5 @@ export interface Offer {
   proposedBy: string;
   version: number;
   updatedAt: string;
+  shipment?: { carrier: string; trackingNumber: string; shippedAt: string };
 }

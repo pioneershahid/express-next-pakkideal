@@ -1,5 +1,7 @@
 # Frontend implementation plan — DealPakki reference
 
+**Current implementation status - 21 December 2026:** PakkiDeal has a live public catalogue, seller profiles and listing publication, multi-image upload, private favourites, buyer/seller offers and negotiation, reviews, moderation, offline deal confirmation, seller tracking details, and seller activity. The local emulator hosts the updated frontend and backend. Section 13 is the current phased roadmap and acceptance checklist. Sections 1-12 preserve the migration learning sequence and benchmark history; later milestones supersede earlier placeholder decisions.
+
 ## 1. Goal and current baseline
 
 This document revises Step 6 of the backend extension plan after reviewing `C:\Users\shahi\Documents\DealPakki\DealPakki-FrontEnd`. Build the frontend in the Express + Next.js Tasks repository and use the existing DealPakki source as a reference.
@@ -19,13 +21,14 @@ Current local application URLs are `http://localhost:4306` (Next.js) and `http:/
 | Feature | Backend state | Available API |
 |---|---|---|
 | Tasks | Existing working CRUD | `/api/v1/tasks` and `/api/v1/tasks/:id` |
-| Users | Cognito self-profile | `GET /api/v1/users/me` |
-| Products | Private owner-scoped CRUD | `/api/v1/products`, `/api/v1/products/:id` |
+| Users | Verified identity and editable profile | `GET /api/v1/users/me`, `/api/v1/marketplace/profile` |
+| Products | Owner-scoped CRUD plus publication and public catalogue | `/api/v1/products`, `/api/v1/products/:id`, `/api/v1/catalogue` |
 | Blogs | Private author-scoped CRUD | `/api/v1/blogs`, `/api/v1/blogs/:id` |
 | Orders | Owner-scoped product orders | `/api/v1/orders`, `/api/v1/orders/:id`, `POST /api/v1/orders/:id/cancel` |
 | Files | Signed private upload and download URLs | `POST /api/v1/files/signed-url`, `GET /api/v1/files/download-url?key=...` |
 | Chat | Persistent conversation list/history and authenticated WebSocket | `/api/v1/chat/conversations`, `/api/v1/chat/conversations/:peerId/messages`, Socket.IO path `/api/v1/chat/socket.io` |
-| Payments | Type definitions only | Payment initiation and webhook contracts still need implementation |
+| Offers and trust | Persisted versioned offers, reviews, favourites and moderation | `/api/v1/marketplace/*` |
+| Payments | Offline deals first; Stripe Connect test-mode planned | Payment initiation and webhook contracts still need implementation |
 
 File and chat backend implementations include Terraform definitions and local environment variables. Their offline test suite uses real request routing and local signing or sockets with mocked AWS dependencies. Actual bucket/table provisioning, credentials and service integration remain necessary for a complete live workflow.
 
@@ -35,17 +38,17 @@ The supported private MVP screens are implemented in the target frontend. The le
 
 | DealPakki source | Migration decision and implementation | Outstanding decision / next work |
 |---|---|---|
-| `app/layout.tsx`, `app/page.tsx`, `app/providers.tsx` | Implemented shared Navbar/Footer, storefront Hero, category cards, catalogue placeholder and preserved `/tasks`. | Public homepage catalogue needs a publication API. Redux provider is unnecessary for current server-verified session state. |
-| `components/Navbar/*`, `HeroSection/*`, `Footer/*` | Implemented marketplace navigation with verified account state, reference images and viewport-height footer layout. | Search, location autocomplete and ad promotion need catalogue/location requirements. |
-| `components/ProductListings/index.tsx`, `ProductCard.tsx` | Implemented typed ProductCard and ProductBoard with pagination and owner-specific listing management. | Public catalogue, ratings, comments, featured status, image attachments and seller displays need backend contracts. |
-| `app/product/[id]/page.tsx`, `components/ProductPage/*` | Implemented `/products/[id]` with API detail loader, editable product form and delete. | Public seller panel, media, comments and contact controls require published product data and access rules. |
-| `CategoriesBar/CategoryIndex.tsx`, `BrowseCategories/*`, `Navbar/SearchBar.tsx` | Implemented static browse categories and dynamic category page shells. | Design indexed public catalogue and filtering before connecting category/search controls. Location context is retained as a reference. |
-| `NavBar-Overlays/AdIndex.tsx`, `AdModal.tsx`, `AdImage.tsx`, `AdExchange.tsx`, `AdPosted.tsx` | Implemented `/products/new` form using name, description and integer price. Save status reflects the API response. | Choose listing categories, location, exchange options, currency, media and publication states before adding a multi-step ad wizard. |
-| `dropzone-uploader/index.tsx`, `common/endpoints.ts` | Implemented UploadPicker and `/files` with authenticated signing, direct PUT, private download link, size/type checks and object keys. | Add attachment metadata to product/blog models and verify uploaded content. Public media authorization and orphan cleanup require decisions. |
-| `LoginComponent/LoginModal.tsx`, `context/auth/*`, `firebase/*`, `app/providers.tsx` | Implemented Cognito sign-in, signup, confirmation, signout, verified identity and a server-rendered navbar using HttpOnly cookie. | Decide refresh/session renewal, password reset/change, social login and profile editing if needed. |
-| `app/profile/*`, `ProfilePage/*`, `UserCenter/*` | Implemented read-only Cognito profile and owner product management through ProductBoard. | Security settings and bids pages are placeholders. Additional profile fields need a defined profile table or Cognito attribute policy. |
-| `app/chat/page.tsx`, `ChatContainer/*` | Implemented authenticated conversation list, peer selection, paged history, WebSocket send/receive, reconnect/focus refresh and error states. | Conversation discovery, seller display data, moderation and cross-instance immediate delivery need design. The initial peer identifier is a known Cognito account ID. |
-| `app/categories/[id]/page.tsx` | Implemented dynamic slug lookup and unknown-category 404. | Product filtering waits for the catalogue model. |
+| `app/layout.tsx`, `app/page.tsx`, `app/providers.tsx` | Implemented shared Navbar/Footer, storefront Hero, category cards, live catalogue and preserved `/tasks`. | Public catalogue is connected. Redux remains optional. |
+| `components/Navbar/*`, `HeroSection/*`, `Footer/*` | Implemented marketplace navigation with verified account state, reference images and viewport-height footer layout. | Keyword search and location text filtering work; autocomplete and promoted listings remain. |
+| `components/ProductListings/index.tsx`, `ProductCard.tsx` | Implemented typed ProductCard and ProductBoard with pagination and owner-specific listing management. | Public catalogue, ratings, images and seller display are implemented; promotions and comments remain. |
+| `app/product/[id]/page.tsx`, `components/ProductPage/*` | Implemented `/products/[id]` with API detail loader, editable product form and delete. | Public detail at /listings/[sellerId]/[id] includes photos, seller identity, contact and offers; comments remain. |
+| `CategoriesBar/CategoryIndex.tsx`, `BrowseCategories/*`, `Navbar/SearchBar.tsx` | Implemented category navigation and live category listing pages. | Indexed catalogue and search connected; radius-based search remains. |
+| `NavBar-Overlays/AdIndex.tsx`, `AdModal.tsx`, `AdImage.tsx`, `AdExchange.tsx`, `AdPosted.tsx` | Implemented `/products/new` with EUR price, category, location, condition, images and publication status. | Exchange options and multi-step ad wizard remain optional design work. |
+| `dropzone-uploader/index.tsx`, `common/endpoints.ts` | Implemented UploadPicker and `/files` with authenticated signing, direct PUT, private download link, size/type checks and object keys. | Product photo attachment and public authorization implemented; blog attachments, malware scanning and orphan cleanup remain. |
+| `LoginComponent/LoginModal.tsx`, `context/auth/*`, `firebase/*`, `app/providers.tsx` | Implemented Cognito sign-in, signup, confirmation, signout, verified identity and a server-rendered navbar using HttpOnly cookie. | Password reset and profile editing implemented; session renewal and social login remain. |
+| `app/profile/*`, `ProfilePage/*`, `UserCenter/*` | Implemented profile editing, photo selection, dashboard, private contact and owned listings. | Security opens recovery; bids forwards to offers. |
+| `app/chat/page.tsx`, `ChatContainer/*` | Implemented authenticated conversation list, peer selection, paged history, WebSocket send/receive, reconnect/focus refresh and error states. | Public listing detail links to seller chat; blocks and reports exist. Distributed live delivery remains. |
+| `app/categories/[id]/page.tsx` | Implemented dynamic slug lookup and unknown-category 404. | Category pages query the available catalogue. |
 | `app/user-center/privacy/page.tsx`, `app/user-center/t&c/page.tsx` | Implemented accessible route shells. | Publish reviewed, current terms and privacy content before launch. The reference legal text needs review for this new application. |
 
 Additional features are implemented using the same structure: private blog list/create/edit/delete, order list/create/details/cancel and standalone files. Payments remain a backend model and design exercise. The target uses regular CSS for current interfaces; consider Tailwind only if a later visual design requires migrating many utility-class components. Existing uploaded files remain private. All live integration tests still require a configured test environment and provisioned resources.
@@ -281,9 +284,9 @@ const result = await api<Paginated<Product>>("/api/products?page=1&limit=20");
 | `mainCategory`, `subCategory`, `place`, `exchange`, `featured`, `bids`, `comments`, `searchMeta` | Require actual backend model/access/authorization rules. |
 | `/products/all/5` | `/api/products?page=1&limit=5` (private list), response is paginated. |
 | `/products/id/:id` | `/api/products/:id` for data, `/products/:id` for the page. |
-| Legacy public category/search endpoints | Pending public catalogue design. |
+| Legacy public category/search endpoints | Implemented through the indexed public catalogue in Section 13. |
 
-Public marketplace expansion: decide currency and country, published/draft listing status, seller profile access, categories/location, media attachments, stock/availability and listing moderation. Add a public catalogue read API with suitable DynamoDB access patterns (indexes or purpose-built search), and retain protected seller CRUD. Then connect `components/ProductListings/index.tsx` (homepage), category pages and navbar search to that public API. The current homepage intentionally displays catalogue status rather than fake products. Existing private order creation uses a user's own products; production buyer/seller orders require public catalogue access and inventory rules. This is the next major domain decision after the supported private MVP.
+Public marketplace expansion is now implemented through the separate catalogue read API, product publication fields, seller metadata and image routes. Read Section 13 for the current model, offer reservation and remaining production work. Existing private orders remain a learning feature; offline marketplace deals use the separate buyer/seller offer workflow.
 
 Acceptance exercises: create, list, view, edit, delete, pagination, invalid price, retry after error and cross-user 404. ProductForm has an automated test for its create payload and navigation; use a real test user to verify storage.
 ## 6. Step 6C — File upload and media preview (implemented standalone)
@@ -333,7 +336,7 @@ Reference: [S3 presigned uploads](https://docs.aws.amazon.com/AmazonS3/latest/us
 
 ### 9.2 Learning and integration tests
 
-Open two browser profiles with different test users, copy each verified account ID, start a conversation, send messages, load older history, refresh and reconnect. Verify that neither user can see unrelated conversations. Expire the token and re-sign-in. Backend tests already cover local sockets with mocked AWS. Real frontend chat requires a provisioned `CHAT_TABLE`, Cognito and both services running. No public user directory, contact permissions, marketplace seller display names, abuse reporting or moderation is implemented. Decide these before enabling open public messaging.
+Open two browser profiles with different test users, copy each verified account ID, start a conversation, send messages, load older history, refresh and reconnect. Verify that neither user can see unrelated conversations. Expire the token and re-sign-in. Backend tests already cover local sockets with mocked AWS. Real frontend chat requires a provisioned `CHAT_TABLE`, Cognito and both services running. Public listing details now expose seller display data and link to chat, with blocking and reporting implemented. A general user directory, cross-instance instant delivery and complete abuse moderation policies remain.
 
 References: [Socket.IO middleware](https://socket.io/docs/v4/middlewares), [rooms](https://socket.io/docs/v4/rooms/).
 
@@ -389,7 +392,7 @@ The debugger's `ResourceNotFoundException` errors were caused by missing product
 The Floci HTTPS deployment enables `FILE_RELAY_ENABLED=true` and passes `UPLOADS_BUCKET` to Next.js. Its browser file URLs are rewritten to `/api/files/transfer`, which verifies the Cognito identity, exact emulator endpoint, bucket, owner-scoped key and signature metadata before forwarding the signed upload/download internally. The PUT checks same-origin, declared length and 10 MiB size; downloads are delivered as attachments. The relay is disabled for AWS and ordinary local debugger development, which retain direct signed S3 URLs. This avoids browser mixed-content and LAN DNS issues without changing the workstation certificate store.
 
 
-## 12. Marketplace benchmark and next implementation decisions
+## 12. Marketplace benchmark and original implementation decisions (historical comparison)
 
 PakkiDeal currently has a private seller workspace and a public storefront shell. Use these working marketplace workflows to guide the next increments while keeping the existing application design.
 
@@ -401,7 +404,7 @@ PakkiDeal currently has a private seller workspace and a public storefront shell
 
 Sources: [DoneDeal introduction](https://hello.donedeal.ie/hc/en-us/articles/202755791-Introduction-to-DoneDeal), [DoneDeal listing workflow](https://hello.donedeal.ie/hc/en-us/articles/201251851-How-to-place-an-ad), [Adverts.ie](https://www.adverts.ie/), [eBay profile](https://www.ebay.com/help/selling/selling/ebay-profile-page?id=5185).
 
-### 12.1 Public marketplace catalogue (next priority; relates to Step 6B)
+### 12.1 Public marketplace catalogue (implemented baseline; see Section 13)
 
 1. Decide the listing fields with examples: title, description, category, condition, amount and currency, location, seller display name, image references, and draft/published/sold/withdrawn status. Keep private user information out of public responses.
 2. Add a public read contract and DynamoDB access patterns for published listings by category and date. Choose bounded pagination and a search strategy. Keep seller create/update/delete endpoints protected and enforce ownership.
@@ -448,7 +451,7 @@ This section supersedes the earlier catalogue placeholder and private-only marke
 | Feature | Implementation status | Learning / acceptance step |
 |---|---|---|
 | Authentication | Signup, sign-in, sign-out and Cognito password recovery source implemented | Verify recovery email/code in the actual pool; expiry and refresh UX remain. |
-| Profile | Display name, private contact and location saved; seller listing link/dashboard | Verify across two users; public profile photo and full seller page remain. |
+| Profile | Display name, private contact and location saved; seller listing link/dashboard | Verify across two users; public profile photo upload and listing-context display implemented; full seller page remains. |
 | Product listings | Private CRUD, draft/published/expired and protected reserved/sold states | Existing products default to draft. Publish a new listing and check anonymous access. |
 | Photos | Multiple signed uploads (max eight), publication image streaming | Verify image content and upload/download against real S3/emulator; add image cleanup and previews. |
 | Categories, keyword search, filters and sorting | Public catalogue with status/date and status/price indexes, cursor pages, location text, condition and price range | Search a later page if a filtered page is empty. Nearby radius/geocoding and dedicated search service remain. |
@@ -482,12 +485,12 @@ Test review attempts before completing a deal, duplicated reviews and unauthoriz
 
 | Feature | Status | Next implementation sequence |
 |---|---|---|
-| Payments | Pending real provider and checkout | Select marketplace payment provider and seller onboarding model; follow section 10. A completed offline deal does not indicate payment. |
+| Payments | Offline deals selected; Stripe Connect test-mode next | Design Stripe Connect seller onboarding and test checkout; follow section 10. A completed offline deal does not indicate payment. |
 | Escrow | Pending regulated provider and business decision | Determine whether the provider can legally hold and release funds, dispute timelines and refunds; design signed webhook state transitions. |
-| Delivery | Pending carrier service and address model | Add private shipping addresses, shipment records, carrier reference and signed tracking webhooks. Test access for both deal participants. |
+| Delivery | Seller-provided carrier and tracking number implemented for accepted offers | Add private shipping addresses, carrier integration and signed tracking webhooks. Test access for both deal participants. |
 | Disputes | Participant submission to moderator queue implemented | Add evidence, moderator resolution, appeal and payment adjustments only after payment model defined. |
 | Promoted listings | Pending payment and advertising policy | Define campaign duration, impressions, purchased visibility and expiry; mark sponsored placement clearly. |
-| Recommendations | Pending | Begin with category/location related listings, then optional consent-based browsing history and evaluation. |
+| Recommendations | Category-based related-listing navigation implemented | Add location and consent-based personalized ranking after evaluation. |
 | Seller dashboard | Owned listing counts, offer counts, completed deal count and agreed value implemented | Record qualified views and conversion metrics; provide time-range and actual revenue only after payments exist. |
 
 Required dependencies: provider credentials/test account, supported marketplace payout model, currency and tax treatment, refund rules, shipping provider, and data retention decisions. Mock provider tests precede real provider integration. Do not equate an offline confirmed deal with payment settlement.
@@ -498,15 +501,31 @@ Required dependencies: provider credentials/test account, supported marketplace 
 |---|---|
 | JWT, ownership, role authorization | Implemented; verify every new endpoint and admin claim. |
 | Validation, errors, logging, CORS | Existing middleware plus listing/offer/report validation. Add structured correlation IDs and report moderation audit events. |
-| Rate limiting | Pending distributed per-account/IP and socket event limits; design Redis-backed enforcement and edge WAF. |
+| Rate limiting | Process-local authenticated marketplace request and socket send limits implemented; distributed per-account/IP limits, Redis and edge WAF remain. |
 | Pagination and indexing | Public listing cursor and two GSIs implemented; owner and offer list currently query all matching pages, migrate to cursor lists. |
 | Caching and advanced search | Pending Redis and search service. Benchmark workload before provision; invalidate on publication, reservation and sale. |
 | WebSockets | Existing persistent chat; distributed adapter and notification delivery pending. |
 | S3 | Private signed uploads and published image streaming implemented; add cleanup, image processing and cache invalidation. |
 | Health checks and infrastructure autoscaling | Existing ALB/ECS and Terraform task scaling; validate capacity and alarm policies under realistic loads. |
 | Automated tests | Existing tests plus marketplace authorization, catalogue and atomic transition regression cases. Add two-user end-to-end emulator tests, real S3 recovery and provider test integration. |
-| CI/CD | Existing rebuild/deploy workflow is manual; add CI tests/build and authorized environment deployment with rollback. |
+| CI/CD | CI workflow validates backend/frontend tests and builds; authorized environment deployment and rollback automation remain. |
 | Graceful shutdown | SIGINT/SIGTERM handling closes Socket.IO/HTTP server with bounded timeout. Test ECS drain and recovery. |
 | Background jobs | Pending listing expiry, abandoned image cleanup, notification outbox and payment reconciliation. Use idempotent jobs and conditional updates. |
 
 The code is source-implemented as indicated above. Production readiness requires all integration checks, moderation and provider decisions. Preserve the Tasks ALB routing correction in section 4.5.
+
+### 13.5 Verified local deployment and monetization decision
+
+21 December 2026: Terraform applied the marketplace table, both product indexes and Cognito moderator group to the local emulator. Existing product and Tasks tables were preserved. Both ECS images built and rolled out. Anonymous catalogue returned 200, anonymous offers and moderation returned 401, and Tasks still returned its page with HTTP 200. A temporary two-account integration test successfully created a published listing, created an offer, countered, accepted, checked that the reserved listing was removed from public access, completed the deal, submitted a review and confirmed that an ordinary user cannot access moderation (403). Test-created records and users were removed afterwards. Final backend regression suite passed 21 tests, frontend suite passed 6 tests, and both production Docker builds passed after the additional shipment, rate-limit and profile-photo changes. The frontend price test now reflects EUR input and integer-cent storage. The final deployed routes returned 200 for both catalogue sort indexes, 401 for anonymous offers and administration, 307 from /profile/bid to /offers, and 200 for /tasks. Both ECS services report one running task and one desired task.
+
+The chosen business sequence is offline buyer/seller deals first, with Stripe Connect test-mode as the next payment integration. The accepted offer snapshot supplies a starting point for checkout; seller onboarding, Stripe connected accounts, payment intents or Checkout Sessions, verified webhooks, idempotency, refunds and payout rules must be developed against a test Stripe account. Escrow remains a business/provider capability decision. No live charge or financial settlement is enabled in the offline deal path.
+
+#### Next payment integration (selected: Stripe Connect test mode)
+
+1. Create a test platform and decide the Connect charge type, based on the responsibility for charges, refunds, disputes and payouts. The current deal model has one buyer and one seller. Review direct charges versus destination charges and separate charges/transfers before choosing. [Stripe Connect charge types](https://docs.stripe.com/connect/charges)
+2. Add connected-account IDs and capability status to seller records; keep account onboarding URLs and provider credentials server-side. Implement and test onboarding with test accounts. [Stripe marketplace guide](https://docs.stripe.com/connect/marketplace)
+3. Add a payment state separate from offer state. Start checkout for an accepted offer only after checking buyer identity, seller readiness and the accepted amount/currency. Use an idempotency key and validate the session reference before updating payment status.
+4. Store and verify webhook events with the raw request body and signing secret. Make event handling idempotent and test retries, failures, duplicate messages and refunds. [Stripe webhook documentation](https://docs.stripe.com/events/manage-webhook-endpoints)
+5. Test connected accounts, payment collection and transfers in Stripe's sandbox without live money movement. Keep escrow and payout release rules pending provider and business approval. [Stripe Connect testing](https://docs.stripe.com/connect/testing)
+
+Further local acceptance tests: recovery code delivery, real multiple-image and seller-photo upload/streaming, shipment display, moderator role assignment and authorized report resolution, and account rate-limit behavior under load. Unit and integration mocks plus live offer smoke tests cover the central transaction workflow; these additional service-level checks remain explicit release exercises.

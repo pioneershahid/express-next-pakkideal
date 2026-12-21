@@ -3,7 +3,7 @@ import { Router } from "express";
 import { AuthenticatedRequest } from "../middleware/auth";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { getProduct, listProducts } from "../data/products";
-import { makeOffer, getOffer, changeOffer, listRecords, putRecord, deleteRecord, getRecord, writeReview, blocked } from "../data/marketplace";
+import { makeOffer, getOffer, changeOffer, listRecords, putRecord, deleteRecord, getRecord, writeReview, blocked, shipOffer } from "../data/marketplace";
 const router = Router();
 const validId = (id: unknown): id is string => typeof id === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(id);
 const validAmount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value > 0;
@@ -57,12 +57,13 @@ router.delete("/favourites/:sellerId/:productId", asyncHandler(async (req: Authe
 /** Store public display information separately from private contact details. */
 router.get("/profile", asyncHandler(async (req: AuthenticatedRequest, res) => {
   const record = await getRecord(req.user!.id, "profile");
-  res.json({ displayName: record?.displayName ?? "", location: record?.location ?? "", contact: record?.contact ?? "" });
+  res.json({ displayName: record?.displayName ?? "", location: record?.location ?? "", contact: record?.contact ?? "", photoKey: record?.photoKey ?? "" });
 }));
 router.patch("/profile", asyncHandler(async (req: AuthenticatedRequest, res) => {
-  const { displayName, location, contact } = req.body ?? {};
+  const { displayName, location, contact, photoKey = "" } = req.body ?? {};
   if (typeof displayName !== "string" || !displayName.trim() || displayName.length > 80 || typeof location !== "string" || location.length > 100 || typeof contact !== "string" || contact.length > 254) return res.status(400).json({ message: "Invalid profile fields" });
-  const profile = { displayName: displayName.trim(), location: location.trim(), contact: contact.trim() };
+  if (typeof photoKey !== "string" || (photoKey && (!photoKey.startsWith("uploads/" + encodeURIComponent(req.user!.id) + "/") || !/^uploads\/[a-zA-Z0-9_-]+\/[a-f0-9-]{36}\.(jpg|png|webp|gif)$/.test(photoKey)))) return res.status(400).json({ message: "Invalid profile photo" });
+  const profile = { displayName: displayName.trim(), location: location.trim(), contact: contact.trim(), photoKey };
   await putRecord(req.user!.id, "profile", profile); res.json(profile);
 }));
 /** Review a verified completed offer; the recipient is derived from the offer. */
@@ -116,5 +117,13 @@ router.post("/offers/:id/dispute", asyncHandler(async (req: AuthenticatedRequest
   if (!offer || !["accepted", "completed"].includes(offer.status)) return res.status(404).json({ message: "Deal not found" });
   if (typeof reason !== "string" || !reason.trim() || reason.length > 2000) return res.status(400).json({ message: "Invalid dispute reason" });
   const id = randomUUID(); await putRecord("moderation#reports", "report#" + id, { id, reporterId: req.user!.id, sellerId: offer.sellerId, productId: offer.productId, offerId: offer.id, reason: reason.trim(), status: "open", type: "dispute", createdAt: new Date().toISOString() }); res.status(201).json({ id });
+}));
+/** Record seller-provided tracking metadata on a reserved deal. Carrier delivery confirmation requires a future integration. */
+router.post("/offers/:id/shipment", asyncHandler(async (req: AuthenticatedRequest, res) => {
+  const { carrier, trackingNumber, version } = req.body ?? {}; const offer = await getOffer(req.user!.id, req.params.id);
+  if (!offer) return res.status(404).json({message:"Deal not found"});
+  if (version !== offer.version) return res.status(409).json({message:"Offer changed; refresh and try again"});
+  if (typeof carrier !== "string" || !carrier.trim() || carrier.length > 100 || typeof trackingNumber !== "string" || !trackingNumber.trim() || trackingNumber.length > 150) return res.status(400).json({message:"Invalid tracking details"});
+  try {const result = await shipOffer(req.user!.id, offer, carrier.trim(), trackingNumber.trim()); if (!result) return res.status(403).json({message:"Only the seller of an accepted offer can add shipment details"}); res.json(result);} catch(error) {if(error instanceof Error && error.name === "TransactionCanceledException") return res.status(409).json({message:"Offer changed; refresh and try again"}); throw error;}
 }));
 export default router;
