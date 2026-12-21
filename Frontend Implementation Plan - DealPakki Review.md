@@ -11,7 +11,7 @@ PakkiDeal has a live public catalogue, seller profiles and listing publication, 
 - **Section 12** records the benchmark and earlier implementation decisions.
 
 ## 1. Goal and current baseline
-The target frontend now uses the supported Next.js 16.5.3 and React 19.3.1 release, along with compatible React DOM and Node 24 type packages. Next.js 16 is Active LTS. The existing Node.js 24 runtime and TypeScript 5 setup meet the documented minimum requirements. Use the existing App Router, Cognito, server-side API proxies, CSS and Express architecture as the starting point. Tailwind and shared client-state libraries can be introduced when required by the actual component migration.
+The target frontend now uses the supported Next.js 16.5.3 and React 19.3.1 release, along with compatible React DOM and Node 24 type packages. Next.js 16 is Active LTS. The existing Node.js 24 runtime and TypeScript 5 setup meet the documented minimum requirements. Use the existing App Router, Cognito, server-side API proxies, CSS and Express architecture as the starting point. The redesigned frontend now uses Tailwind CSS v4 through PostCSS alongside shared CSS and Lucide icons.
 
 Current local application URLs are `http://localhost:4306` (Next.js) and `http://localhost:3000` (Express). The infrastructure uses the same container ports, with the ALB routing `/api/v1/*` to Express and the remaining browser routes to Next.js. The frontend server's `BACKEND_URL` is assigned by Terraform for ECS and by the local environment for local development.
 
@@ -90,7 +90,7 @@ frontend/
     types.ts                 # typed API responses
 ```
 
-Task: Tailwind used but modernise the application
+**Modernization implemented:** Tailwind CSS v4, original storefront imagery, dedicated search, listing detail gallery, responsive account dashboard and styled seller/offer/chat workflows. See Section 14 for the current design and study path.
 
 The frontend now includes `socket.io-client` for chat. The backend already declares the server library and a dev-only client for automated testing.
 
@@ -494,7 +494,7 @@ Further local acceptance tests: recovery code delivery, real multiple-image and 
 
 ### 14.1 Design and feature navigation
 
-The application uses a modern search-first storefront with a green and neutral visual system. Tailwind CSS v4 is installed through the PostCSS plugin; reusable semantic styles remain in app/globals.css. Lucide icons support labeled actions. The new hero photo is an original generated asset saved in frontend/public/marketplace-hero.webp. The layout adapts to mobile, with a collapsible search filter panel and horizontal category navigation. The design takes inspiration from DoneDeal and Adverts.ie through category discovery, prominent search, pricing, seller contact, and account management.
+The application uses a modern search-first storefront with a green and neutral visual system. Tailwind CSS v4 is installed through the PostCSS plugin; reusable semantic styles remain in app/globals.css. Lucide icons support labeled actions. The new hero photo and category photographs are original generated assets saved in frontend/public/marketplace-hero.webp and frontend/public/category-*.webp. The layout adapts to mobile, with a collapsible search filter panel and horizontal category navigation. The design takes inspiration from DoneDeal and Adverts.ie through category discovery, prominent search, pricing, seller contact, and account management.
 
 References: [Adverts.ie](https://www.adverts.ie/), [DoneDeal introduction](https://hello.donedeal.ie/hc/en-us/articles/202755791-Introduction-to-DoneDeal), [Tailwind CSS Next.js setup](https://tailwindcss.com/docs/installation/framework-guides/nextjs).
 
@@ -534,8 +534,8 @@ References: [Adverts.ie](https://www.adverts.ie/), [DoneDeal introduction](https
       search/page.tsx              # URL search/filter entry point
       categories/[id]/page.tsx
       listings/[sellerId]/[id]/page.tsx
-      profile/{page,home,bid,manage-listings,security}/
-      products/{page,[id],new}/
+      profile/page.tsx, profile/{home,bid,manage-listings,security}/page.tsx
+      products/page.tsx, products/{[id],new}/page.tsx
       offers/, chat/, favourites/, files/, blogs/, orders/, tasks/, admin/
       user-center/{privacy,t&c}/
       api/                         # HTTP route handlers, auth and backend proxy
@@ -669,3 +669,11 @@ Work in VS Code with the Full stack launch configuration, localhost:4306 and loc
 - Run tests for anonymous, owner, other account and relevant concurrency cases, then validate infrastructure and document the new file connections in this section.
 
 Offline deals remain the current payment decision. Stripe Connect test-mode, carrier integration, distributed real-time delivery, Redis caching, background jobs and other outstanding work remain tracked in Section 13.
+
+### 14.8 Modernization validation (21 December 2026)
+
+- Tailwind v4/PostCSS installation, TypeScript checking and Next.js 16 optimized production build passed. Final frontend regression suite passed 7 tests across 5 files, including the new catalogue test for the shareable filter URL and euro-to-cents conversion.
+- Frontend image built in the local emulator host, pushed to ECR and redeployed through ECS. Backend and frontend each report one desired and one running task.
+- Browser checks at desktop 1440px and true mobile 390px covered the storefront, search, real existing listing detail, signed-in account dashboard and place-listing form. The account mobile overflow found during review was corrected; the final viewport and document width both measured 390px for home, search and account.
+- Live website and search routes returned 200, anonymous offers returned 401, the public catalogue returned 200 and Tasks page returned 200. No catalogue listings were created, modified or removed for the design review.
+- New offer actions, upload previews and profile settings retain their existing proxy and Express contracts. Further manual end-to-end testing of actual writes continues with the exercises in Section 14.6.

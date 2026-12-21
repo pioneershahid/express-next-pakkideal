@@ -4,7 +4,7 @@ import Footer from "@/components/Footer";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "PakkiDeal ? Buy local, sell simply", template: "%s | PakkiDeal" },
+  title: { default: "PakkiDeal | Buy local, sell simply", template: "%s | PakkiDeal" },
   description: "Discover pre-loved finds, browse local marketplace listings, contact sellers and negotiate your next great deal.",
 };
 
