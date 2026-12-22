@@ -18,3 +18,14 @@ export default function ProfileEditor(){
   async function unblock(peerId:string){try{await api("/api/blocks/"+encodeURIComponent(peerId),{method:"DELETE"});setBlocks(old=>old.filter(item=>item.peerId!==peerId));}catch(e){setMessage(e instanceof Error?e.message:"Unable to unblock");}}
   return <section><div className="section-heading"><div><h2>Profile settings</h2><p>Update how you appear to buyers and sellers.</p></div></div>{message&&<p role="status" className="success-message">{message}</p>}<form className="feature-form" onSubmit={save}><div className="profile-photo"><span className="profile-avatar">{preview||savedPreview?<img src={preview||savedPreview} alt="Profile photo"/>:<UserRound size={36}/>}</span><div><label className="photo-upload"><Camera size={17}/> Choose photo<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e=>setPhoto(e.target.files?.[0]??null)} disabled={busy}/></label>{profile.photoKey&&<button type="button" className="ghost" onClick={()=>{setProfile(old=>({...old,photoKey:""}));setPhoto(null);}}>Remove saved photo</button>}<p className="muted text-xs">{profile.photoKey?"A public photo is saved.":"Use a clear image up to 10 MiB."}</p></div></div><label>Display name<input required maxLength={80} value={profile.displayName} onChange={e=>setProfile(old=>({...old,displayName:e.target.value}))}/></label><div className="grid sm:grid-cols-2 gap-4"><label>Location<input maxLength={100} value={profile.location} onChange={e=>setProfile(old=>({...old,location:e.target.value}))}/></label><label>Contact details (private)<input maxLength={254} value={profile.contact} onChange={e=>setProfile(old=>({...old,contact:e.target.value}))}/></label></div><button disabled={busy}>{busy?"Working...":"Save profile"}</button></form><div className="blocked-section"><h3 className="flex items-center gap-2"><Shield size={18}/> Blocked accounts</h3>{blocks.length?blocks.map(item=><div className="activity-row" key={item.peerId}><span className="break-all text-sm">{item.peerId}</span><button className="secondary-button" onClick={()=>unblock(item.peerId)}>Unblock</button></div>):<p className="muted text-sm">You have not blocked any accounts.</p>}</div></section>;
 }
+
+/**
+ * ProfileEditor - Edit marketplace profile, photo and blocked accounts.
+ *
+ * No props; loads profile and blocks, uploads photo and saves changes.
+ * Security: backend scopes profile, file URLs and blocks to verified account.
+ * /profile -> ProfileEditor
+ *   |-- GET/PATCH /api/market-profile
+ *   |-- GET /api/blocks; DELETE /api/blocks/[peerId]
+ *   `-- /api/files/signed-url, /api/files/download-url -> storage
+ */

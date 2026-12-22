@@ -132,3 +132,13 @@ export default function AuthForm({ onSuccess }: { onSuccess: () => void }) {
     </section>
   );
 }
+
+/**
+ * AuthForm - Sign in, register and verify email.
+ *
+ * Prop: onSuccess callback; controlled email, password and code fields.
+ * Security: same-origin auth endpoints validate credentials and establish session.
+ * AuthWrapper -> AuthForm (onSuccess)
+ *   |-- POST /api/auth/signin, /api/auth/signup, /api/auth/confirm
+ *   `-- link -> /profile/security
+ */

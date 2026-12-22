@@ -10,3 +10,11 @@ export default function FeaturePage({ title, children }: { title: string; childr
     </main>
   );
 }
+
+/**
+ * FeaturePage - Shared public feature layout.
+ *
+ * Props: title and children; displays heading, content and home link.
+ * Public feature routes -> FeaturePage (title, children)
+ *   `-- link -> /
+ */

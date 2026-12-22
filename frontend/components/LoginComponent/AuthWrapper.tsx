@@ -37,3 +37,13 @@ export default function AuthWrapper({ userEmail, children }: { userEmail: string
     </div>
   );
 }
+
+/**
+ * AuthWrapper - Switch between authentication form and signed-in content.
+ *
+ * Props: userEmail, children; refreshes server page after sign-in/out.
+ * Security: verified server session and protected APIs enforce access.
+ * PrivateFeature, /profile or /tasks -> AuthWrapper
+ *   |-- AuthForm (onSuccess -> router.refresh)
+ *   `-- children + POST /api/auth/signout -> router.refresh
+ */

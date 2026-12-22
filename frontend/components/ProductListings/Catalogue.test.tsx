@@ -1,4 +1,4 @@
-﻿import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Catalogue from "./Catalogue";
 
@@ -24,3 +24,10 @@ describe("Catalogue search", () => {
     expect(query.searchParams.get("location")).toBe("Galway");
   });
 });
+
+/**
+ * Catalogue test - Checks euro-to-cents conversion and shareable search filters.
+ *
+ * Vitest -> Catalogue (initialFilters) -> mocked /api/catalogue
+ *   `-- mocked router -> /search
+ */

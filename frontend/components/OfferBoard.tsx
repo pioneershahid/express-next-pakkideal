@@ -29,3 +29,14 @@ export default function OfferBoard({userId}:{userId:string}){
       {panel?.offer.id===offer.id&&<form className="feature-form offer-form mt-4" onSubmit={submit}><h3>{panel.type==="review"?"Review your deal":panel.type==="shipment"?"Shipment details":"Report a problem"}</h3>{panel.type==="review"?<label>Rating<select value={first} onChange={e=>setFirst(e.target.value)}>{[5,4,3,2,1].map(n=><option key={n}>{n}</option>)}</select></label>:<label>{panel.type==="shipment"?"Carrier":"Reason"}<textarea required value={first} onChange={e=>setFirst(e.target.value)}/></label>}{panel.type!=="dispute"&&<label>{panel.type==="review"?"Comment":"Tracking number"}<input required={panel.type==="shipment"} value={second} onChange={e=>setSecond(e.target.value)}/></label>}<div className="feature-actions"><button disabled={busy}>Submit</button><button type="button" className="secondary-button" onClick={()=>setPanel(null)}>Close</button></div></form>}
     </article>)}</div></section>;
 }
+
+/**
+ * OfferBoard - Negotiate and manage buying/selling offers.
+ *
+ * Prop: userId; polls offers, merges versions, filters status and submits actions.
+ * Security: backend checks participants, transitions, versions and reservation rules.
+ * /offers -> PrivateFeature -> OfferBoard (userId)
+ *   |-- GET /api/offers; POST /api/offers/[id]
+ *   |-- POST /api/offers/[id]/review, /shipment, /dispute
+ *   `-- links -> /search, /chat/[peerId]
+ */

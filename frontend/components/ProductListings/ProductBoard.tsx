@@ -30,3 +30,14 @@ export default function ProductBoard() {
     </section>
   );
 }
+
+/**
+ * ProductBoard - Paginated seller-owned listings.
+ *
+ * Inputs: local page and retry state; shows loading, error, empty or product cards.
+ * Security: backend authenticates seller and filters by ownership.
+ * /products or /profile/manage-listings -> PrivateFeature -> ProductBoard
+ *   |-- GET /api/products?page=<page>&limit=20
+ *   |-- ProductCard (product) -> /products/[id]
+ *   `-- link -> /products/new
+ */

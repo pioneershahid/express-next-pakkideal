@@ -19,3 +19,10 @@ describe("Product form", () => {
     expect(request).toHaveBeenCalledWith("/api/products", expect.objectContaining({ method: "POST", body: JSON.stringify({ name: "Camera", description: "Used camera", price: 2500, category: "other", condition: "good", status: "draft", imageKeys: [] }) }));
   });
 });
+
+/**
+ * ProductForm test - Checks creation payload and navigation after saving.
+ *
+ * Vitest -> ProductForm -> mocked POST /api/products
+ *   `-- mocked router -> /products/[id]
+ */

@@ -51,3 +51,14 @@ export function OrderDetail({ id }: { id: string }) {
   async function cancel() { if (!window.confirm("Cancel this order?")) return; setBusy(true); setError(null); try { setOrder(await api<Order>(`/api/orders/${encodeURIComponent(id)}/cancel`, { method: "POST" })); } catch (e) { setError(e instanceof Error ? e.message : "Unable to cancel order"); } finally { setBusy(false); } }
   return <section><Link className="market-text-link" href="/orders">Back to orders</Link>{error && <p className="error" role="alert">{error}</p>}{!order && !error && <p>Loading order...</p>}{order && <article className="feature-card"><h2>{order.status}</h2><p>Order ID: {order.id}</p><p>Product ID: {order.productId}</p><p>Quantity: {order.quantity}</p><p>Unit price: {order.unitPrice.toLocaleString()} minor units</p><p>Total: {order.totalPrice.toLocaleString()} minor units</p>{order.status === "pending" && <button className="danger" disabled={busy} onClick={cancel}>Cancel order</button>}</article>}</section>;
 }
+
+/**
+ * OrderBoard / OrderForm / OrderDetail - List, create, view and cancel orders.
+ *
+ * Board uses page state; form selects product and quantity; detail takes id.
+ * Security: backend checks ownership, calculates price and enforces idempotency.
+ * /orders -> OrderBoard -> GET /api/orders
+ * /orders/new -> OrderForm -> GET /api/products, POST /api/orders
+ * /orders/[id] -> OrderDetail -> GET /api/orders/[id]
+ *   `-- POST /api/orders/[id]/cancel
+ */

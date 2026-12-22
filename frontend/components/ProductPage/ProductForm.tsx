@@ -69,3 +69,14 @@ export default function ProductForm({ product }: { product?: Product }) {
     </div><div className="feature-actions"><button disabled={busy || product?.status === "reserved" || product?.status === "sold"}>{busy ? "Saving..." : product ? "Save changes" : "Create product"}</button>{product && <button className="danger" type="button" disabled={busy || product.status === "reserved" || product.status === "sold"} onClick={remove}>Delete product</button>}</div>
   </form>;
 }
+
+/**
+ * ProductForm - Create, edit, publish or delete a seller listing.
+ *
+ * Optional product prop; controlled fields, EUR-to-cents conversion and photo previews.
+ * Security: server validates ownership, price, file keys and publication status.
+ * /products/new or ProductDetail -> ProductForm (optional product)
+ *   |-- POST /api/files/signed-url -> signed upload URL -> storage
+ *   |-- POST /api/products; PATCH/DELETE /api/products/[id]
+ *   `-- navigation -> /products/[id] or /products
+ */

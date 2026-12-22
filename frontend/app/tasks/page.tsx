@@ -34,3 +34,12 @@ export default async function TasksPage() {
     </main>
   );
 }
+
+/**
+ * TasksPage - Server-load initial authenticated task list.
+ *
+ * No props; resolves user and passes initial data/error to TaskBoard.
+ * Security: server fetches tasks using verified session.
+ * /tasks -> getCurrentUser() -> GET /api/v1/tasks?limit=100
+ *   `-- AuthWrapper (userEmail) -> TaskBoard (initial, initialError)
+ */

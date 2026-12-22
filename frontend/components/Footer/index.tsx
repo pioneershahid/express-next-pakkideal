@@ -10,3 +10,13 @@ export default function Footer() {
     <nav aria-label="Information footer"><h3>Help & information</h3><Link href="/profile/security">Account security</Link><Link href="/user-center/privacy">Privacy</Link><Link href="/user-center/t&c">Terms</Link><Link href="/tasks">Task manager</Link></nav>
   </div><div className="footer-bottom container-wide"><span>PakkiDeal Marketplace</span><span>Discover. Negotiate. Reuse.</span></div></footer>;
 }
+
+/**
+ * Footer - Shared marketplace footer and navigation.
+ *
+ * No props; groups marketplace, account and information links.
+ * RootLayout -> Footer
+ *   `-- links -> /search, /products/new, /favourites, /profile,
+ *       /profile/manage-listings, /offers, /chat, /profile/security,
+ *       /user-center/privacy, /user-center/t&c, /tasks
+ */

@@ -18,3 +18,13 @@ export default async function PrivateFeature({ title, children }: { title: strin
     </main>
   );
 }
+
+/**
+ * PrivateFeature - Common authenticated feature layout.
+ *
+ * Props: title and children; resolves verified session on server.
+ * Security: backend must authorize feature data and actions.
+ * Private route -> PrivateFeature -> getCurrentUser()
+ *   `-- AuthWrapper (userEmail, children) -> AuthForm or feature
+ *       links -> /, /profile
+ */

@@ -22,3 +22,10 @@ describe("AuthForm sign in", () => {
     }));
   });
 });
+
+/**
+ * AuthForm test - Checks sign-in with mocked fetch and success callback.
+ *
+ * Inputs: test credentials and mock response; verifies request and onSuccess.
+ * Vitest -> AuthForm (onSuccess) -> mocked POST /api/auth/signin
+ */

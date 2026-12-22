@@ -13,3 +13,12 @@ export default function ProductCard({ product }: { product: Product }) {
     </article>
   );
 }
+
+/**
+ * ProductCard - Display one seller-owned product.
+ *
+ * Prop: product; shows status, name, description, EUR price and optional location.
+ * Security: product management API must enforce ownership.
+ * ProductBoard -> ProductCard (product)
+ *   `-- link -> /products/[id] -> ProductDetail
+ */

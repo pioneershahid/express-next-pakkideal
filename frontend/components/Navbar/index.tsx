@@ -21,3 +21,13 @@ export default async function Navbar() {
     <div className="category-nav"><div className="container-wide flex items-center gap-6 overflow-x-auto"><Link href="/search" className="font-semibold"><Menu size={17}/> All categories</Link><Link href="/categories/mobile-phones">Phones</Link><Link href="/categories/cars">Cars</Link><Link href="/categories/electronics">Electronics</Link><Link href="/categories/appliances">Appliances</Link><Link href="/categories/bikes">Bikes</Link><Link href="/search?category=other">Other</Link></div></div>
   </header>;
 }
+
+/**
+ * Navbar - Shared marketplace search and navigation.
+ *
+ * No props; server resolves current user to show account-specific links.
+ * Security: session-aware visibility is backed by protected routes and APIs.
+ * RootLayout -> Navbar -> getCurrentUser()
+ *   `-- links/forms -> /, /search, /categories/[id], /profile,
+ *       /favourites, /chat, /offers, /products/new
+ */

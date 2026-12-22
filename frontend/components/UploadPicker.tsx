@@ -39,3 +39,13 @@ export default function UploadPicker() {
     {download && <p><a className="market-text-link" href={download.downloadUrl} target="_blank" rel="noreferrer">Open file (expires in {download.expiresIn} seconds)</a></p>}
   </section>;
 }
+
+/**
+ * UploadPicker - Upload a file and request a temporary download link.
+ *
+ * No props; stores selected file, object key and transfer feedback.
+ * Security: backend validates file type/size and authorizes object keys.
+ * /files -> PrivateFeature -> UploadPicker
+ *   |-- POST /api/files/signed-url -> upload to signed URL
+ *   `-- GET /api/files/download-url?key=... -> temporary download
+ */

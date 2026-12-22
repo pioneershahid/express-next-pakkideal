@@ -200,3 +200,13 @@ export default function TaskBoard({
     </section>
   );
 }
+
+/**
+ * TaskBoard - Search, filter, create, edit, complete and delete tasks.
+ *
+ * Props: initial task list and initialError from server; manages local UI state.
+ * Security: backend scopes task reads and mutations to verified account.
+ * /tasks -> AuthWrapper -> TaskBoard (initial, initialError)
+ *   |-- GET/POST /api/tasks
+ *   `-- PATCH/PUT/DELETE /api/tasks/[id]
+ */

@@ -36,8 +36,14 @@ export default function ListingActions({ listing, userId }: { listing: Listing; 
   return <section className="listing-actions">{!blocked&&<><p className="muted text-sm">Messaging becomes available once an offer is accepted.</p><button className="secondary-button full-button" disabled={busy} onClick={save}><Heart size={19} fill={saved?"currentColor":"none"}/>{saved?"Saved to favourites":"Save listing"}</button><form className="feature-form offer-form" onSubmit={submit}><label>Your offer (EUR)<input required type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)}/></label><button className="full-button" disabled={busy}><Handshake size={18}/> Make offer</button></form></>}{error&&<p role="alert" className="error">{error}</p>}{feedback&&<p role="status" className="success-message">{feedback}</p>}<Link className="market-text-link" href="/offers">View my offers</Link><div className="safety-actions"><button className="ghost" onClick={()=>setReportOpen(old=>!old)}><Flag size={14}/> Report</button><button className="ghost" disabled={busy||blocked} onClick={block}><Ban size={14}/> Block seller</button></div>{reportOpen&&<form className="feature-form" onSubmit={report}><label>Report reason<textarea value={reason} onChange={e=>setReason(e.target.value)} required maxLength={1000}/></label><button disabled={busy}>Submit report</button></form>}</section>;
 }
 
-// This file introduces the buyer interaction layer of your marketplace.
-
-// Unlike Catalogue, which retrieves data, ListingActions performs operations that can change backend data.
-
-// Its responsibilities include making offers, saving favourites, reporting listings, blocking sellers and directing users to chat.
+/**
+ * ListingActions - Buyer actions for a public listing.
+ *
+ * Props: listing and optional verified userId.
+ * Guests see sign-in; owners see management; buyers can offer, save, report or block.
+ * Security: the backend validates identity, listing access and each mutation.
+ * /listings/[sellerId]/[id] -> ListingActions (listing, userId)
+ *   |-- GET/POST/DELETE /api/favourites
+ *   |-- POST /api/offers, /api/reports, /api/blocks
+ *   `-- links -> /profile, /products/[id], /offers
+ */

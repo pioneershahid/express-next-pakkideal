@@ -56,3 +56,14 @@ export function BlogDetail({ id }: { id: string }) {
   useEffect(() => { const controller = new AbortController(); api<Blog>(`/api/blogs/${encodeURIComponent(id)}`, { signal: controller.signal }).then(setBlog).catch((e) => { if (!controller.signal.aborted) setError(e.message); }); return () => controller.abort(); }, [id]);
   return <section><Link className="market-text-link" href="/blogs">Back to blogs</Link>{error && <p className="error" role="alert">{error}</p>}{!blog && !error && <p>Loading blog...</p>}{blog && <BlogForm key={blog.id} blog={blog} />}</section>;
 }
+
+/**
+ * BlogBoard / BlogForm / BlogDetail - Browse, create, edit and delete owned blogs.
+ *
+ * Board holds filters and page; detail takes id; form takes optional blog.
+ * Security: backend validates content and ownership for changes.
+ * /blogs -> BlogBoard -> GET /api/blogs
+ * /blogs/new -> BlogForm -> POST /api/blogs
+ * /blogs/[id] -> BlogDetail -> GET /api/blogs/[id]
+ *   `-- BlogForm (blog) -> PATCH/DELETE /api/blogs/[id]
+ */

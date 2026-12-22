@@ -20,3 +20,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     </html>
   );
 }
+
+/**
+ * RootLayout - Shared HTML shell, metadata, styles and navigation.
+ *
+ * Prop: children is the active route content.
+ * RootLayout (children)
+ *   |-- Navbar -> verified user lookup
+ *   |-- active page
+ *   `-- Footer
+ */

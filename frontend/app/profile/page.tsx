@@ -20,3 +20,13 @@ export default async function ProfilePage() {
       {user&&<div className="account-layout"><aside className="account-sidebar"><div className="account-person"><span className="seller-avatar"><UserRound size={25}/></span><div className="min-w-0"><strong>My account</strong><p>{user.email||"Signed-in user"}</p></div></div><nav aria-label="Account navigation">{links.map(({href,label,icon:Icon})=><Link key={href} href={href}><Icon size={18}/>{label}</Link>)}</nav></aside><div className="account-content"><section id="overview" className="account-welcome"><div><h2>Make your next deal</h2><p>Keep track of your listings and buyer conversations.</p></div><Link href="/products/new" className="market-action"><Plus size={19}/> Place listing</Link></section><AccountActivity/><section id="settings" className="feature-card profile-panel"><ProfileEditor/><details className="mt-5 text-sm muted"><summary>Account identifier</summary><p className="break-all">{user.id}</p></details></section></div></div>}
     </AuthWrapper></main>;
 }
+
+/**
+ * ProfilePage - Account landing page with authentication and seller settings.
+ *
+ * No props; resolves current user on server, shows account navigation and settings.
+ * Security: verified session gates account content; APIs enforce ownership.
+ * /profile -> getCurrentUser() -> AuthWrapper (userEmail)
+ *   |-- AccountActivity -> dashboard and notifications APIs
+ *   `-- ProfileEditor -> profile, blocks and file APIs
+ */

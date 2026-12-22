@@ -4,3 +4,9 @@ import { redirect } from "next/navigation";
 export default function ProfileHome() {
   redirect("/profile");
 }
+
+/**
+ * ProfileHome - Legacy account route redirects to the current account page.
+ *
+ * RootLayout -> /profile/home -> redirect /profile
+ */

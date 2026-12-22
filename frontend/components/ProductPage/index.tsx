@@ -17,3 +17,14 @@ export default function ProductDetail({ id }: { id: string }) {
   }, [id]);
   return <section><Link href="/products" className="market-text-link">Back to products</Link>{error && <p className="error" role="alert">{error}</p>}{!product && !error && <p>Loading product...</p>}{product && <ProductForm key={product.id} product={product} />}</section>;
 }
+
+/**
+ * ProductDetail - Load a seller product for editing.
+ *
+ * Prop: id; fetches product, shows loading/error and renders form.
+ * Security: backend enforces product ownership.
+ * /products/[id] -> PrivateFeature -> ProductDetail (id)
+ *   |-- GET /api/products/[id]
+ *   |-- ProductForm (product)
+ *   `-- link -> /products
+ */
