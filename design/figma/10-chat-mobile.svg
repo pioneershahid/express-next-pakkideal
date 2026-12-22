@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="390" height="844" viewBox="0 0 390 844">
+<rect x="0" y="0" width="390" height="844" rx="0" fill="#F7F8F5" stroke="none"/>
+<rect x="0" y="0" width="390" height="117" rx="0" fill="#FFFFFF" stroke="none"/>
+<rect x="32" y="18" width="36" height="36" rx="10" fill="#16483E" stroke="none"/>
+<text x="50" y="44" font-family="DM Sans, Arial, sans-serif" font-size="24" font-weight="800" fill="#F4EAC3" text-anchor="middle">P</text>
+<text x="77" y="44" font-family="DM Sans, Arial, sans-serif" font-size="27" font-weight="800" fill="#172C28" text-anchor="start">PakkiDeal</text>
+<g id="Button-+ Sell">
+<rect x="278" y="17" width="96" height="44" rx="9" fill="#16483E" stroke="none"/>
+<text x="326" y="45" font-family="DM Sans, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">+ Sell</text>
+</g>
+<rect x="16" y="67" width="358" height="40" rx="9" fill="#F7F8F5" stroke="#E0E5DF"/>
+<text x="30" y="93" font-family="DM Sans, Arial, sans-serif" font-size="14" font-weight="400" fill="#64736E" text-anchor="start">Search listings...</text>
+<path d="M0 117h390" stroke="#E0E5DF" fill="none"/>
+<text x="16" y="155" font-family="DM Sans, Arial, sans-serif" font-size="28" font-weight="800" fill="#172C28" text-anchor="start">Messages</text>
+<rect x="274" y="136" width="96" height="27" rx="13" fill="#DCEBDD" stroke="none"/>
+<text x="322" y="154" font-family="DM Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#16483E" text-anchor="middle">Connected</text>
+<rect x="16" y="178" width="358" height="101" rx="12" fill="#FFFFFF" stroke="#E0E5DF"/>
+<text x="32" y="207" font-family="DM Sans, Arial, sans-serif" font-size="19" font-weight="700" fill="#172C28" text-anchor="start">Conversations</text>
+<g id="Button-Start a conversation">
+<rect x="32" y="220" width="326" height="44" rx="9" fill="#FFFFFF" stroke="#E0E5DF"/>
+<text x="195" y="248" font-family="DM Sans, Arial, sans-serif" font-size="14" font-weight="700" fill="#16483E" text-anchor="middle">Start a conversation</text>
+</g>
+<rect x="16" y="293" width="358" height="519" rx="12" fill="#FFFFFF" stroke="#E0E5DF"/>
+<text x="32" y="326" font-family="DM Sans, Arial, sans-serif" font-size="19" font-weight="800" fill="#172C28" text-anchor="start">Pakki Demo Seller</text>
+<rect x="32" y="339" width="88" height="27" rx="13" fill="#DCEBDD" stroke="none"/>
+<text x="76" y="357" font-family="DM Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#16483E" text-anchor="middle">Accepted</text>
+<path d="M32 381h326" stroke="#E0E5DF" fill="none"/>
+<rect x="32" y="403" width="276" height="67" rx="12" fill="#F7F8F5" stroke="none"/>
+<text x="44" y="428" font-family="DM Sans, Arial, sans-serif" font-size="13" font-weight="400" fill="#172C28" text-anchor="start">Thanks for accepting my offer.</text>
+<text x="44" y="451" font-family="DM Sans, Arial, sans-serif" font-size="11" font-weight="400" fill="#64736E" text-anchor="start">10:20</text>
+<rect x="91" y="489" width="267" height="67" rx="12" fill="#DCEBDD" stroke="none"/>
+<text x="103" y="514" font-family="DM Sans, Arial, sans-serif" font-size="13" font-weight="400" fill="#172C28" text-anchor="start">Collection tomorrow?</text>
+<text x="103" y="537" font-family="DM Sans, Arial, sans-serif" font-size="11" font-weight="400" fill="#64736E" text-anchor="start">10:22</text>
+<path d="M32 736h326" stroke="#E0E5DF" fill="none"/>
+<rect x="32" y="752" width="240" height="44" rx="9" fill="#FFFFFF" stroke="#E0E5DF"/>
+<text x="43" y="780" font-family="DM Sans, Arial, sans-serif" font-size="13" font-weight="400" fill="#64736E" text-anchor="start">Write a message...</text>
+<g id="Button-Send">
+<rect x="281" y="752" width="77" height="44" rx="9" fill="#16483E" stroke="none"/>
+<text x="319.5" y="780" font-family="DM Sans, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">Send</text>
+</g>
+</svg>

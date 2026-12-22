@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="990" viewBox="0 0 1440 990">
+<rect x="0" y="0" width="1440" height="990" rx="0" fill="#F7F8F5" stroke="none"/>
+<rect x="0" y="0" width="1440" height="108" rx="0" fill="#FFFFFF" stroke="none"/>
+<rect x="32" y="18" width="36" height="36" rx="10" fill="#16483E" stroke="none"/>
+<text x="50" y="44" font-family="DM Sans, Arial, sans-serif" font-size="24" font-weight="800" fill="#F4EAC3" text-anchor="middle">P</text>
+<text x="77" y="44" font-family="DM Sans, Arial, sans-serif" font-size="27" font-weight="800" fill="#172C28" text-anchor="start">PakkiDeal</text>
+<rect x="255" y="17" width="450" height="42" rx="9" fill="#F7F8F5" stroke="#E0E5DF"/>
+<text x="270" y="44" font-family="DM Sans, Arial, sans-serif" font-size="14" font-weight="400" fill="#64736E" text-anchor="start">Search listings...</text>
+<text x="758" y="44" font-family="DM Sans, Arial, sans-serif" font-size="15" font-weight="650" fill="#172C28" text-anchor="start">Browse</text>
+<text x="855" y="44" font-family="DM Sans, Arial, sans-serif" font-size="15" font-weight="650" fill="#172C28" text-anchor="start">Favourites</text>
+<text x="970" y="44" font-family="DM Sans, Arial, sans-serif" font-size="15" font-weight="650" fill="#172C28" text-anchor="start">Messages</text>
+<text x="1075" y="44" font-family="DM Sans, Arial, sans-serif" font-size="15" font-weight="650" fill="#172C28" text-anchor="start">My account</text>
+<g id="Button-+ Place listing">
+<rect x="1270" y="16" width="138" height="44" rx="9" fill="#16483E" stroke="none"/>
+<text x="1339" y="44" font-family="DM Sans, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">+ Place listing</text>
+</g>
+<path d="M0 70h1440" stroke="#E0E5DF" fill="none"/>
+<text x="32" y="94" font-family="DM Sans, Arial, sans-serif" font-size="13" font-weight="500" fill="#64736E" text-anchor="start">Mobile phones</text>
+<text x="192" y="94" font-family="DM Sans, Arial, sans-serif" font-size="13" font-weight="500" fill="#64736E" text-anchor="start">Cars</text>
+<text x="352" y="94" font-family="DM Sans, Arial, sans-serif" font-size="13" font-weight="500" fill="#64736E" text-anchor="start">Electronics</text>
+<text x="512" y="94" font-family="DM Sans, Arial, sans-serif" font-size="13" font-weight="500" fill="#64736E" text-anchor="start">Appliances</text>
+<text x="672" y="94" font-family="DM Sans, Arial, sans-serif" font-size="13" font-weight="500" fill="#64736E" text-anchor="start">Bikes</text>
+<text x="832" y="94" font-family="DM Sans, Arial, sans-serif" font-size="13" font-weight="500" fill="#64736E" text-anchor="start">Other</text>
+<path d="M0 108h1440" stroke="#E0E5DF" fill="none"/>
+<text x="48" y="180" font-family="DM Sans, Arial, sans-serif" font-size="38" font-weight="800" fill="#172C28" text-anchor="start">Messages</text>
+<text x="48" y="210" font-family="DM Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#64736E" text-anchor="start">Conversations for accepted and completed deals.</text>
+<rect x="48" y="232" width="96" height="27" rx="13" fill="#DCEBDD" stroke="none"/>
+<text x="96" y="250" font-family="DM Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#16483E" text-anchor="middle">Connected</text>
+<rect x="48" y="280" width="365" height="620" rx="15" fill="#FFFFFF" stroke="#E0E5DF"/>
+<text x="72" y="322" font-family="DM Sans, Arial, sans-serif" font-size="23" font-weight="800" fill="#172C28" text-anchor="start">Conversations</text>
+<rect x="72" y="345" width="317" height="44" rx="9" fill="#F7F8F5" stroke="#E0E5DF"/>
+<text x="86" y="372" font-family="DM Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#172C28" text-anchor="start">Start a conversation  ▾</text>
+<rect x="72" y="405" width="317" height="72" rx="10" fill="#16483E" stroke="none"/>
+<rect x="84" y="419" width="42" height="42" rx="21" fill="#DCEBDD" stroke="none"/>
+<text x="105" y="447" font-family="DM Sans, Arial, sans-serif" font-size="18" font-weight="800" fill="#16483E" text-anchor="middle">P</text>
+<text x="140" y="432" font-family="DM Sans, Arial, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="start">Pakki Demo Seller</text>
+<text x="140" y="453" font-family="DM Sans, Arial, sans-serif" font-size="13" font-weight="400" fill="#DCEBDD" text-anchor="start">Collection tomorrow?</text>
+<text x="72" y="512" font-family="DM Sans, Arial, sans-serif" font-size="13" font-weight="400" fill="#64736E" text-anchor="start">Accepted offers unlock messaging.</text>
+<rect x="435" y="280" width="957" height="620" rx="15" fill="#FFFFFF" stroke="#E0E5DF"/>
+<text x="459" y="322" font-family="DM Sans, Arial, sans-serif" font-size="23" font-weight="800" fill="#172C28" text-anchor="start">Pakki Demo Seller</text>
+<rect x="1160" y="302" width="128" height="27" rx="13" fill="#DCEBDD" stroke="none"/>
+<text x="1224" y="320" font-family="DM Sans, Arial, sans-serif" font-size="12" font-weight="700" fill="#16483E" text-anchor="middle">Accepted deal</text>
+<path d="M459 345h909" stroke="#E0E5DF" fill="none"/>
+<rect x="459" y="390" width="400" height="80" rx="12" fill="#F7F8F5" stroke="none"/>
+<text x="475" y="420" font-family="DM Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#172C28" text-anchor="start">Hello! Thanks for accepting my offer.</text>
+<text x="475" y="446" font-family="DM Sans, Arial, sans-serif" font-size="12" font-weight="400" fill="#64736E" text-anchor="start">10:20</text>
+<rect x="945" y="499" width="423" height="80" rx="12" fill="#DCEBDD" stroke="none"/>
+<text x="961" y="529" font-family="DM Sans, Arial, sans-serif" font-size="16" font-weight="400" fill="#172C28" text-anchor="start">No problem. Collection tomorrow?</text>
+<text x="961" y="555" font-family="DM Sans, Arial, sans-serif" font-size="12" font-weight="400" fill="#64736E" text-anchor="start">10:22</text>
+<path d="M459 795h909" stroke="#E0E5DF" fill="none"/>
+<rect x="459" y="815" width="748" height="57" rx="10" fill="#FFFFFF" stroke="#E0E5DF"/>
+<text x="477" y="850" font-family="DM Sans, Arial, sans-serif" font-size="15" font-weight="400" fill="#64736E" text-anchor="start">Write a message...</text>
+<g id="Button-Send">
+<rect x="1224" y="822" width="144" height="44" rx="9" fill="#16483E" stroke="none"/>
+<text x="1296" y="850" font-family="DM Sans, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">Send</text>
+</g>
+</svg>
