@@ -4,7 +4,7 @@ import { Server } from "socket.io";
 import { AuthenticatedRequest, verifyCognitoToken } from "../middleware/auth";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { listConversations, listMessages, saveMessage } from "../data/chat";
-import { blocked } from "../data/marketplace";
+import { blocked, chatPeers } from "../data/marketplace";
 import type { ChatMessage } from "../models/chat";
 
 const router = Router();
@@ -18,7 +18,10 @@ function validPeer(peerId: unknown, userId: string): peerId is string {
 
 /** Return the authenticated user?s conversation summaries. */
 router.get("/conversations", asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-  res.json({ data: await listConversations(req.user!.id) });
+  const userId = req.user!.id;
+  const [conversations, peers] = await Promise.all([listConversations(userId), chatPeers(userId)]);
+  const eligiblePeers = (await Promise.all(peers.map(async peer => ({ peer, blocked: await blocked(userId, peer) })))).filter(entry => !entry.blocked).map(entry => entry.peer);
+  res.json({ data: conversations, eligiblePeers });
 }));
 
 /** Validate the peer and pagination cursor, clamp the requested limit, and read the caller?s message history. */
@@ -82,6 +85,7 @@ export function attachChat(server: HttpServer, origins: string[]) {
       }
       try {
         if (await blocked(userId, to_user)) return reply({ error: "Interaction unavailable" });
+        if (!(await chatPeers(userId)).includes(to_user)) return reply({ error: "An accepted offer is required to message this account" });
         const saved = await saveMessage(userId, to_user, message.trim());
         io.to([`user:${userId}`, `user:${to_user}`]).emit("private_chat", saved);
         reply({ message: saved });

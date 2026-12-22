@@ -23,7 +23,7 @@ export async function listRecords(userId: string, prefix: string) {
   const records: Record<string, unknown>[] = [];
   let startKey: Record<string, unknown> | undefined;
   do {
-    const result = await docClient.send(new QueryCommand({ TableName: table, KeyConditionExpression: "userId = :uid AND begins_with(recordKey, :prefix)", ExpressionAttributeValues: { ":uid": userId, ":prefix": prefix }, ExclusiveStartKey: startKey }));
+    const result = await docClient.send(new QueryCommand({ TableName: table, KeyConditionExpression: "userId = :uid AND begins_with(recordKey, :prefix)", ExpressionAttributeValues: { ":uid": userId, ":prefix": prefix }, ExclusiveStartKey: startKey, ConsistentRead: true }));
     records.push(...(result.Items ?? []));
     startKey = result.LastEvaluatedKey;
   } while (startKey);
@@ -93,4 +93,17 @@ export async function shipOffer(userId: string, offer: Offer, carrier: string, t
   const next = { ...offer, shipment: { carrier, trackingNumber, shippedAt: new Date().toISOString() }, version: offer.version + 1, updatedAt: new Date().toISOString() };
   await docClient.send(new TransactWriteCommand({ TransactItems: [offer.buyerId, offer.sellerId].map(participant => ({ Put: { TableName: table, Item: { userId: participant, recordKey: offerKey(offer.id), offer: next }, ConditionExpression: "#offer.#version = :version", ExpressionAttributeNames: { "#offer": "offer", "#version": "version" }, ExpressionAttributeValues: { ":version": offer.version } } })) }));
   return next;
+}
+
+/** Return peers with an accepted or completed deal owned by the caller. */
+export async function chatPeers(userId: string): Promise<string[]> {
+  const records = await listRecords(userId, "offer#");
+  const peers = new Set<string>();
+  for (const record of records) {
+    const offer = record.offer as Offer;
+    if (!offer || !["accepted", "completed"].includes(offer.status)) continue;
+    if (offer.buyerId === userId) peers.add(offer.sellerId);
+    if (offer.sellerId === userId) peers.add(offer.buyerId);
+  }
+  return [...peers];
 }

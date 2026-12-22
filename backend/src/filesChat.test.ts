@@ -83,19 +83,33 @@ describe("Chat without live Cognito or DynamoDB", () => {
       socket.once("connect", resolve);
       socket.once("connect_error", reject);
     })));
-    send.mockResolvedValueOnce({} as never).mockResolvedValueOnce({} as never).mockResolvedValueOnce({} as never);
+    send.mockResolvedValueOnce({} as never).mockResolvedValueOnce({} as never).mockResolvedValueOnce({ Items: [{ offer: { buyerId: "user-a", sellerId: "user-b", status: "accepted" } }] } as never).mockResolvedValueOnce({} as never);
     const delivered = new Promise((resolve) => receiver.once("private_chat", resolve));
     const result = await sender.timeout(1000).emitWithAck("private_chat", { to_user: "user-b", message: "Hello", from_user: "spoof" });
     expect(result.message).toMatchObject({ senderId: "user-a", receiverId: "user-b", message: "Hello" });
     expect(await delivered).toEqual(result.message);
-    const command = send.mock.calls[2][0];
+    const command = send.mock.calls[3][0];
     expect(command).toBeInstanceOf(TransactWriteCommand);
     expect(command.input).toMatchObject({ TransactItems: [
       { Put: { TableName: "test-chat", Item: { userId: "user-a", senderId: "user-a", receiverId: "user-b" } } },
       { Put: { TableName: "test-chat", Item: { userId: "user-b", senderId: "user-a", receiverId: "user-b" } } },
     ] });
     expect(await sender.timeout(1000).emitWithAck("private_chat", { to_user: "user-b", message: "" })).toMatchObject({ error: "Invalid recipient or message" });
-    expect(send).toHaveBeenCalledTimes(3);
+    expect(send).toHaveBeenCalledTimes(4);
+
+    for (const status of ["pending", "rejected", "cancelled"]) {
+      send.mockResolvedValueOnce({} as never).mockResolvedValueOnce({} as never)
+        .mockResolvedValueOnce({ Items: [{ offer: { buyerId: "user-a", sellerId: "user-b", status } }] } as never);
+      expect(await sender.timeout(1000).emitWithAck("private_chat", { to_user: "user-b", message: "Hello" }))
+        .toEqual({ error: "An accepted offer is required to message this account" });
+      expect(send.mock.calls.at(-1)?.[0]).toBeInstanceOf(QueryCommand);
+    }
+
+    send.mockResolvedValueOnce({} as never).mockResolvedValueOnce({} as never)
+      .mockResolvedValueOnce({ Items: [{ offer: { buyerId: "user-a", sellerId: "user-b", status: "completed" } }] } as never)
+      .mockResolvedValueOnce({} as never);
+    expect(await sender.timeout(1000).emitWithAck("private_chat", { to_user: "user-b", message: "Thanks!" }))
+      .toMatchObject({ message: { senderId: "user-a", receiverId: "user-b", message: "Thanks!" } });
   });
 
   it("reads message history only from the verified user's partition", async () => {
